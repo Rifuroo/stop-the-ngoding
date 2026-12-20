@@ -255,20 +255,19 @@ export default function App() {
                     type="button"
                     aria-current={active ? 'page' : undefined}
                     onClick={() => setActiveTab(item.id)}
-                              className={`flex w - full items - center justify - between rounded - md px - 3 py - 2 text - xs font - semibold transition ${
-                active
-                ? 'bg-[#164E30] text-white'
-                  : 'text-[#292524] hover:bg-stone-100'
-              }`}
-                            >
-                              <span className="flex items-center gap-2.5">
-                                <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                                {item.label}
-                              </span>
-                              {item.badge > 0 && (
-                                <span className="rounded-sm bg-[#FEF3C7] px-1.5 py-0.5 font-mono text-[11px] font-semibold text-[#78350F]">
-                                  {item.badge}
-                                </span>
+                    className={`flex w-full items-center justify-between rounded-md px-3 py-2 text-xs font-semibold transition ${active
+                        ? 'bg-[#164E30] text-white'
+                        : 'text-[#292524] hover:bg-stone-100'
+                      }`}
+                  >
+                    <span className="flex items-center gap-2.5">
+                      <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      {item.label}
+                    </span>
+                    {item.badge > 0 && (
+                      <span className="rounded-sm bg-[#FEF3C7] px-1.5 py-0.5 font-mono text-[11px] font-semibold text-[#78350F]">
+                        {item.badge}
+                      </span>
                     )}
                   </button>
                 )
@@ -331,54 +330,51 @@ export default function App() {
                         setActiveTab(item.id)
                         setMobileNavOpen(false)
                       }}
-                            className = {`tap - target flex w - full items - center justify - between rounded - md px - 3 py - 2.5 text - sm font - medium ${
-                active
-                ? 'bg-[#164E30] text-white'
-                  : 'text-[#292524] hover:bg-stone-100'
-              }`
-                          }
+                      className={`tap-target flex w-full items-center justify-between rounded-md px-3 py-2.5 text-sm font-medium transition ${active
+                          ? 'bg-[#164E30] text-white'
+                          : 'text-[#292524] hover:bg-stone-100'
+                        }`}
                     >
-                            <span className="flex items-center gap-2.5">
-                              <Icon className="h-4 w-4" aria-hidden="true" />
-                              {item.label}
-                            </span>
-                          {
-                            item.badge > 0 && (
-                                <span className="rounded-sm bg-[#FEF3C7] px-1.5 py-0.5 font-mono text-xs font-semibold text-[#78350F]">
-                                  {item.badge}
-                                </span>
+                      <span className="flex items-center gap-2.5">
+                        <Icon className="h-4 w-4" aria-hidden="true" />
+                        {item.label}
+                      </span>
+                      {item.badge > 0 && (
+                        <span className="rounded-sm bg-[#FEF3C7] px-1.5 py-0.5 font-mono text-xs font-semibold text-[#78350F]">
+                          {item.badge}
+                        </span>
                       )}
-                              </button>
-                            )
-                          })}
-                      </nav>
-                    </aside>
-                  </div>
+                    </button>
+                  )
+                })}
+              </nav>
+            </aside>
+          </div>
         )}
 
-                        <main className="min-w-0 flex-1 px-4 pb-24 pt-5 sm:px-6 lg:pb-8">
-                          <header className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                            <div className="flex items-start gap-3">
-                              <button
-                                type="button"
-                                onClick={() => setMobileNavOpen(true)}
-                                aria-label="Buka menu navigasi"
-                                className="tap-target inline-flex items-center gap-1.5 rounded-md border border-stone-400 bg-white px-3 py-2 text-xs font-semibold text-[#1C1917] lg:hidden"
-                              >
-                                <Menu className="h-4 w-4" aria-hidden="true" />
-                                Menu
-                              </button>
-                              <div>
-                                  <h1 className="text-xl font-bold tracking-tight text-[#1C1917]">
-                                    {currentMeta.title}
-                                  </h1>
-                                  <p className="mt-0.5 text-xs text-[#57534E] sm:text-sm">
-                                    {currentMeta.subtitle}
-                                  </p>
-                              </div>
-                            </div>
+        <main className="min-w-0 flex-1 px-4 pb-24 pt-5 sm:px-6 lg:pb-8">
+          <header className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-start gap-3">
+              <button
+                type="button"
+                onClick={() => setMobileNavOpen(true)}
+                aria-label="Buka menu navigasi"
+                className="tap-target inline-flex items-center gap-1.5 rounded-md border border-stone-400 bg-white px-3 py-2 text-xs font-semibold text-[#1C1917] lg:hidden"
+              >
+                <Menu className="h-4 w-4" aria-hidden="true" />
+                Menu
+              </button>
+              <div>
+                <h1 className="text-xl font-bold tracking-tight text-[#1C1917]">
+                  {currentMeta.title}
+                </h1>
+                <p className="mt-0.5 text-xs text-[#57534E] sm:text-sm">
+                  {currentMeta.subtitle}
+                </p>
+              </div>
+            </div>
 
-                                {activeTab === 'overview' && (
+            {activeTab === 'overview' && (
               <div className="relative w-full sm:w-64">
                 <Search
                   className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#57534E]"
@@ -394,103 +390,101 @@ export default function App() {
                 />
               </div>
             )}
-                          </header>
+          </header>
 
-                          {activeTab === 'overview' && (
-                            <OverviewTable
-                              offers={offers}
-                              searchQuery={searchQuery}
-                              onClearSearch={() => setSearchQuery('')}
-                              selectedOfferId={selectedOfferId}
-                              onSelectOffer={setSelectedOfferId}
-                              onApprove={handleApprove}
-                              onReject={handleReject}
-                              onOpenApprovalTab={() => setActiveTab('approval')}
-                              onOpenGraphTab={() => setActiveTab('graph')}
-                            />
-                          )}
+          {activeTab === 'overview' && (
+            <OverviewTable
+              offers={offers}
+              searchQuery={searchQuery}
+              onClearSearch={() => setSearchQuery('')}
+              selectedOfferId={selectedOfferId}
+              onSelectOffer={setSelectedOfferId}
+              onApprove={handleApprove}
+              onReject={handleReject}
+              onOpenApprovalTab={() => setActiveTab('approval')}
+              onOpenGraphTab={() => setActiveTab('graph')}
+            />
+          )}
 
-                          {activeTab === 'approval' && (
-                            <ApprovalQueue
-                              offers={offers}
-                              onApprove={handleApprove}
-                              onReject={handleReject}
-                              onUpdateOffer={handleUpdateOffer}
-                              onOpenGraphTab={() => setActiveTab('graph')}
-                            />
-                          )}
+          {activeTab === 'approval' && (
+            <ApprovalQueue
+              offers={offers}
+              onApprove={handleApprove}
+              onReject={handleReject}
+              onUpdateOffer={handleUpdateOffer}
+              onOpenGraphTab={() => setActiveTab('graph')}
+            />
+          )}
 
-                          {activeTab === 'graph' && (
-                            <AgentGraphStudio
-                              offers={offers}
-                              onApprove={handleApprove}
-                              onReject={handleReject}
-                              onGoToApproval={() => setActiveTab('approval')}
-                              onCreateSimulatedRun={handleSimulatedRun}
-                            />
-                          )}
+          {activeTab === 'graph' && (
+            <AgentGraphStudio
+              offers={offers}
+              onApprove={handleApprove}
+              onReject={handleReject}
+              onGoToApproval={() => setActiveTab('approval')}
+              onCreateSimulatedRun={handleSimulatedRun}
+            />
+          )}
 
-                          {activeTab === 'map' && (
-                            <RouteMapView
-                              offers={offers}
-                              onApproveAllCabai={handleApproveAllCabai}
-                              onGoToApproval={() => setActiveTab('approval')}
-                            />
-                          )}
+          {activeTab === 'map' && (
+            <RouteMapView
+              offers={offers}
+              onApproveAllCabai={handleApproveAllCabai}
+              onGoToApproval={() => setActiveTab('approval')}
+            />
+          )}
 
-                          {activeTab === 'farmers' && <FarmersView />}
-                          {activeTab === 'buyers' && <BuyersView />}
-                          {activeTab === 'logs' && <LogsView logs={logs} />}
-                        </main>
-                      </div>
+          {activeTab === 'farmers' && <FarmersView />}
+          {activeTab === 'buyers' && <BuyersView />}
+          {activeTab === 'logs' && <LogsView logs={logs} />}
+        </main>
+      </div>
 
-                      {/* Bottom mobile navigation for primary destinations; content reserves pb-24 */}
-                      <nav
-                        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-stone-300 bg-white lg:hidden"
-                        aria-label="Navigasi cepat mobile"
-                      >
-                        {primaryMobileNav.map((item) => {
-                          const Icon = item.icon
-                          const active = activeTab === item.id
-                          return (
-                            <button
-                              key={item.id}
-                              type="button"
-                              aria-current={active ? 'page' : undefined}
-                              onClick={() => setActiveTab(item.id)}
-                              className={`flex min - h - [56px] flex - col items - center justify - center gap - 1 px - 1 py - 2 text - [11px] font - semibold ${
-                active? 'bg-[#ECFDF5] text-[#164E30]': 'text-[#44403C]'
+      {/* Bottom mobile navigation for primary destinations; content reserves pb-24 */}
+      <nav
+        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-stone-300 bg-white lg:hidden"
+        aria-label="Navigasi cepat mobile"
+      >
+        {primaryMobileNav.map((item) => {
+          const Icon = item.icon
+          const active = activeTab === item.id
+          return (
+            <button
+              key={item.id}
+              type="button"
+              aria-current={active ? 'page' : undefined}
+              onClick={() => setActiveTab(item.id)}
+              className={`flex min-h-[56px] flex-col items-center justify-center gap-1 px-1 py-2 text-[11px] font-semibold ${active ? 'bg-[#ECFDF5] text-[#164E30]' : 'text-[#44403C]'
+                }`}
+            >
+              <span className="relative">
+                <Icon className="h-4 w-4" aria-hidden="true" />
+                {item.badge > 0 && (
+                  <span className="absolute -right-2.5 -top-1.5 rounded-sm bg-[#B45309] px-1 font-mono text-[9px] font-bold text-white">
+                    {item.badge}
+                  </span>
+                )}
+              </span>
+              <span className="truncate">{item.label}</span>
+            </button>
+          )
+        })}
+      </nav>
+
+      {toast && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed bottom-16 right-4 z-50 flex max-w-sm items-center gap-2 rounded-md border border-stone-700 bg-[#1C1917] px-4 py-3 text-xs font-medium text-white shadow-lg lg:bottom-5 lg:right-5"
+        >
+          <CheckCircle2
+            className={`h-4 w-4 shrink-0 ${toast.tone === 'warn' ? 'text-[#FCD34D]' : 'text-[#86EFAC]'
               }`}
-                            >
-                              <span className="relative">
-                                <Icon className="h-4 w-4" aria-hidden="true" />
-                                {item.badge > 0 && (
-                                  <span className="absolute -right-2.5 -top-1.5 rounded-sm bg-[#B45309] px-1 font-mono text-[9px] font-bold text-white">
-                                    {item.badge}
-                                  </span>
-                                )}
-                              </span>
-                              <span className="truncate">{item.label}</span>
-                            </button>
-                          )
-                        })}
-                      </nav>
-
-                      {toast && (
-                          <div
-                            role="status"
-                            aria-live="polite"
-                            className="fixed bottom-16 right-4 z-50 flex max-w-sm items-center gap-2 rounded-md border border-stone-700 bg-[#1C1917] px-4 py-3 text-xs font-medium text-white shadow-lg lg:bottom-5 lg:right-5"
-                          >
-                            <CheckCircle2
-            className={`h - 4 w - 4 shrink - 0 ${
-                toast.tone === 'warn' ? 'text-[#FCD34D]' : 'text-[#86EFAC]'
-              }`}
-                              aria-hidden="true"
-                            />
-                            <span>{toast.message}</span>
-                          </div>
+            aria-hidden="true"
+          />
+          <span>{toast.message}</span>
+        </div>
       )}
-                        </div>
-                      )
-                      }
+    </div>
+  )
+}
