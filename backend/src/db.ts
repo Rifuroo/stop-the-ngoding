@@ -3,6 +3,9 @@ import { config } from './config.ts'
 
 const { Pool } = pg
 
+// Keep `date` (OID 1082) as the YYYY-MM-DD string pg sends; the default parser builds a JS Date shifted by timezone.
+pg.types.setTypeParser(1082, (value) => value)
+
 // sslmode in the URL overrides the ssl option and drops rejectUnauthorized, so strip it.
 export function createPool(connectionString: string): pg.Pool {
   const url = new URL(connectionString)
