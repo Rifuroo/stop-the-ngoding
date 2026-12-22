@@ -85,13 +85,14 @@ test('GET /api/logs respects limit and offerId', async () => {
 })
 
 test('reallocated offer lots stay unique after an edit releases the old reservations', async () => {
-  await testPool.query("select update_offer('TL-204', 49000, 150, 'Pengurus')")
+  // Volume must differ from the seed (150) or update_offer skips release+reallocate entirely.
+  await testPool.query("select update_offer('TL-204', 49000, 100, 'Pengurus')")
   const response = await server.inject({ method: 'GET', url: '/api/offers/TL-204' })
   const offer = response.json<OfferDetailResponse>()
   const lotIds = offer.lots.map((lot) => lot.lotId)
   assert.equal(lotIds.length, 2)
-  assert.deepEqual(lotIds, ['L-CR-01', 'L-CR-02'])
-  assert.equal(new Set(lotIds).size, lotIds.length)
+  assert.equal(new Set(lotIds).size, 2)
+  assert.deepEqual([...lotIds].sort(), ['L-CR-01', 'L-CR-02'])
 })
 
 test('rejected offer holds no lots', async () => {
@@ -111,6 +112,10 @@ test('commodity without price history still appears with zero price and delta', 
     assert.equal(row.price, 0)
     assert.equal(row.delta, 0)
     assert.deepEqual(row.sparkline, [])
+    assert.equal(row.region, '')
+    const chili = rows.find((item) => item.id === 'cabai_rawit')
+    assert.ok(chili)
+    assert.equal(chili.region, 'Bogor')
   } finally {
     await testPool.query("delete from commodities where id = 'uji_tanpa_harga'")
   }
