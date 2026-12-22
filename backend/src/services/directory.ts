@@ -32,7 +32,7 @@ export interface BuyerResponse {
   commodities: string[]
   maxOrderKg: number
   channel: string
-  coords: { x: number; y: number }
+  coords: { lat: number; lng: number }
   reliability: number
   avgPriceVsMarket: string
   logisticsCost: number
@@ -57,8 +57,8 @@ interface BuyerRow {
   commodities: string[]
   max_order_kg: number
   channel: string
-  coords_x: number
-  coords_y: number
+  latitude: number
+  longitude: number
   reliability: number
   avg_price_vs_market_pct: string | null
   logistics_cost_idr: number
@@ -134,8 +134,8 @@ export async function listBuyers(): Promise<BuyerResponse[]> {
       coalesce(commodities.names, '[]'::json) as commodities,
       buyer.max_order_kg,
       buyer.channel,
-      buyer.coords_x,
-      buyer.coords_y,
+      buyer.latitude,
+      buyer.longitude,
       buyer.reliability,
       buyer.avg_price_vs_market_pct,
       buyer.logistics_cost_idr
@@ -157,7 +157,7 @@ export async function listBuyers(): Promise<BuyerResponse[]> {
     commodities: row.commodities,
     maxOrderKg: row.max_order_kg,
     channel: row.channel,
-    coords: { x: Number(row.coords_x), y: Number(row.coords_y) },
+    coords: { lat: Number(row.latitude), lng: Number(row.longitude) },
     reliability: row.reliability,
     avgPriceVsMarket: formatPercent(row.avg_price_vs_market_pct),
     logisticsCost: row.logistics_cost_idr,

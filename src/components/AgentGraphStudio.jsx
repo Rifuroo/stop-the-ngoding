@@ -77,9 +77,7 @@ export default function AgentGraphStudio({
   const isRunning = runStatus === 'queued' || runStatus === 'running'
 
   const pendingCabai =
-    offers.find((o) => o.id === 'TL-204') ||
     offers.find((o) => o.status === 'pending_approval' || o.status === 'gate_price_low') ||
-    offers[0] ||
     null
 
   // Prefer the live offer rows so approving after the poll stopped still moves the diagram to node 6.
@@ -87,17 +85,26 @@ export default function AgentGraphStudio({
     (runOffer) => offers.find((offer) => offer.id === runOffer.id) || runOffer,
   )
   const runAllSent = runOffers.length > 0 && runOffers.every((o) => o.status === 'sent')
+  const runFinishedEmpty = runStatus === 'completed' && runOffers.length === 0 && !pendingCabai
 
   // Ruling: the trace drives the diagram; a completed run rests at the approval gate unless all its offers went out.
+  // A run that produced no offers has nothing to approve, so it must not look paused at HITL.
   const derivedStep = isRunning
     ? Math.min(trace.length + 1, 5)
     : runStatus === 'completed'
-      ? runAllSent
-        ? 6
-        : 5
+      ? runFinishedEmpty
+        ? 0
+        : runAllSent
+          ? 6
+          : 5
       : 0
   const effectiveStep = isRunning ? derivedStep : (resetStep ?? derivedStep)
-  const errorMessage = simError || agentRun?.error || ''
+  const errorMessage =
+    simError ||
+    agentRun?.error ||
+    (runFinishedEmpty
+      ? 'Agen selesai tanpa draf. Data referensi (komoditas, stok, pembeli) kosong atau tidak cocok; periksa trace.'
+      : '')
 
   const marketSubtitle = lastTraceResult(trace, 'get_market_price') ?? NO_TRACE
   const stockSubtitle = lastTraceResult(trace, 'check_farmer_stock') ?? NO_TRACE
@@ -240,13 +247,15 @@ export default function AgentGraphStudio({
             className="mb-5 rounded-sm border border-stone-300 bg-white px-3 py-1 text-xs font-semibold text-[#1C1917]"
             aria-live="polite"
           >
-            {effectiveStep === 5
-              ? 'Status: Dijeda di Gerbang Persetujuan'
-              : effectiveStep === 6
-                ? 'Status: Disetujui dan Terkirim'
-                : isRunning
-                  ? `Status: Menjalankan langkah ${Math.min(effectiveStep, 5)} dari 5`
-                  : 'Status: Siap dijalankan'}
+            {runFinishedEmpty
+              ? 'Status: Selesai tanpa draf penawaran'
+              : effectiveStep === 5
+                ? 'Status: Dijeda di Gerbang Persetujuan'
+                : effectiveStep === 6
+                  ? 'Status: Disetujui dan Terkirim'
+                  : isRunning
+                    ? `Status: Menjalankan langkah ${Math.min(effectiveStep, 5)} dari 5`
+                    : 'Status: Siap dijalankan'}
           </div>
 
           <div className="flex w-full flex-col items-center gap-2">
@@ -324,9 +333,11 @@ export default function AgentGraphStudio({
             <NodeCard
               title="HITL: interrupt()"
               subtitle={
-                effectiveStep === 6
-                  ? 'Disetujui pengurus, lanjut kirim'
-                  : 'Menunggu persetujuan pengurus'
+                runFinishedEmpty
+                  ? 'Tidak ada draf untuk disetujui'
+                  : effectiveStep === 6
+                    ? 'Disetujui pengurus, lanjut kirim'
+                    : 'Menunggu persetujuan pengurus'
               }
               status={
                 effectiveStep === 5
@@ -344,7 +355,9 @@ export default function AgentGraphStudio({
               subtitle={
                 effectiveStep === 6
                   ? 'Terkirim via WhatsApp & Telegram'
-                  : 'Terkunci hingga disetujui'
+                  : runFinishedEmpty
+                    ? 'Tidak ada pesan untuk dikirim'
+                    : 'Terkunci hingga disetujui'
               }
               status={effectiveStep === 6 ? 'done' : null}
               highlight
@@ -356,16 +369,18 @@ export default function AgentGraphStudio({
           <div>
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-sm font-semibold text-[#1C1917]">
-                Checkpoint #{pendingCabai?.id}
+                Checkpoint{pendingCabai ? ` #${pendingCabai.id}` : ''}
               </h2>
               <span
                 className={`rounded-sm px-2 py-0.5 text-xs font-semibold ${
-                  effectiveStep === 6
-                    ? 'bg-[#DCFCE7] text-[#14532D]'
-                    : 'bg-[#FEF3C7] text-[#78350F]'
+                  !pendingCabai
+                    ? 'bg-stone-200 text-[#292524]'
+                    : effectiveStep === 6
+                      ? 'bg-[#DCFCE7] text-[#14532D]'
+                      : 'bg-[#FEF3C7] text-[#78350F]'
                 }`}
               >
-                {effectiveStep === 6 ? 'Selesai' : 'Dijeda'}
+                {!pendingCabai ? 'Kosong' : effectiveStep === 6 ? 'Selesai' : 'Dijeda'}
               </span>
             </div>
 

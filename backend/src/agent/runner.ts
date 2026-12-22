@@ -28,8 +28,15 @@ export async function runWithTimeout(
   await markRunRunning(runId)
   const abortSignal = AbortSignal.timeout(timeoutMs)
   try {
-    for await (const _event of await stream(abortSignal)) {
-      // Tool calls do the work and write their own trace rows.
+    for await (const event of await stream(abortSignal)) {
+      // ADK yields provider failures as events, not rejections. Without this check the run
+      // finishes with status completed and zero tool calls, so the UI shows no approval gate.
+      const failure = event as { errorCode?: unknown; errorMessage?: unknown } | null
+      if (failure?.errorCode || failure?.errorMessage) {
+        throw new Error(
+          `Gemini error ${String(failure.errorCode ?? '')}: ${String(failure.errorMessage ?? 'unknown error')}`,
+        )
+      }
     }
     if (abortSignal.aborted) {
       await markRunFailed(runId, timeoutMessage(timeoutMs))

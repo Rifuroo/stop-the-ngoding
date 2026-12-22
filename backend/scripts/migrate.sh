@@ -38,7 +38,7 @@ if [[ -z "$database_url" ]]; then
 fi
 
 psql_args=(-v ON_ERROR_STOP=1)
-for file in supabase/migrations/0001_schema.sql supabase/migrations/0002_functions.sql supabase/migrations/0003_trace_seq_unique.sql supabase/seed.sql; do
+for file in supabase/migrations/0001_schema.sql supabase/migrations/0002_functions.sql supabase/migrations/0003_trace_seq_unique.sql supabase/migrations/0004_buyer_coordinates.sql supabase/seed.sql; do
   if [[ -f "$file" ]]; then
     psql_args+=(-f "$file")
   else

@@ -28,7 +28,7 @@ test('GET /api/offers returns the five seed offers with frontend field names', a
   assert.ok(pending)
   assert.equal(pending.commodity, 'Cabai Rawit')
   assert.equal(pending.channel, 'WhatsApp')
-  assert.deepEqual(pending.coords, { x: 265, y: 125 })
+  assert.deepEqual(pending.coords, { lat: -6.2615, lng: 106.8106 })
   assert.equal(pending.farmerNet, 6900000)
   assert.equal(pending.trace.length, 5)
   assert.ok(!('commodity_id' in pending))
@@ -74,6 +74,20 @@ test('GET /api/buyers returns five buyers with formatted delta', async () => {
   const buyers = response.json<BuyerResponse[]>()
   assert.equal(buyers.length, 5)
   assert.equal(buyers[0].avgPriceVsMarket, '+2.1%')
+  assert.deepEqual(buyers[0].coords, { lat: -6.2615, lng: 106.8106 })
+})
+
+test('GET /api/regions returns the cooperative origin', async () => {
+  const response = await server.inject({ method: 'GET', url: '/api/regions' })
+  assert.equal(response.statusCode, 200)
+  assert.deepEqual(response.json(), {
+    origin: {
+      name: 'Gudang Koperasi (Bogor)',
+      city: 'Bogor',
+      latitude: -6.5971,
+      longitude: 106.806,
+    },
+  })
 })
 
 test('GET /api/logs respects limit and offerId', async () => {

@@ -33,6 +33,13 @@ Not idempotent — it expects a fresh `public` schema. The reset recipe and the 
 `drop schema public cascade` step are in
 [`backend/README.md`](backend/README.md#migrations-and-seed).
 
+To wipe every application table (schema stays, next offer id restarts at `TL-207`):
+
+```bash
+cd backend
+psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -c "truncate table public.audit_logs, public.outbox_messages, public.offer_trace_steps, public.stock_reservations, public.offers, public.agent_runs, public.buyer_commodities, public.buyers, public.harvest_lots, public.farmers, public.market_prices, public.commodities restart identity cascade; alter sequence public.offer_id_seq restart with 207;"
+```
+
 ## Run
 
 ```bash
@@ -46,7 +53,7 @@ proxy target with `VITE_API_URL`, and the allowed browser origin with `CORS_ORIG
 ## Test
 
 ```bash
-cd backend && npm test       # 82 tests
+cd backend && npm test       # 84 tests
 ```
 
 Tests point `SUPABASE_DB_URL` at `TEST_SUPABASE_DB_URL` before the app config loads, and abort if it
@@ -55,7 +62,7 @@ is unset, so they never touch the demo database. Details in
 
 ## Verification
 
-Verified on 2026-12-22 against the real stack: 82/82 backend tests pass; health, offers, double
+Verified on 2026-12-22 against the real stack: 84/84 backend tests pass; health, offers, double
 approve (409), logs, bulk approve (`approvedCount: 2`), and a no-key agent run (ends `failed` with
 zero offers and zero outbox rows) all behave as documented; the browser run covered the offer
 table, drawer approve, stock view, audit log, and map bulk approve.

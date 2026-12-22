@@ -26,7 +26,7 @@ cp backend/.env.example backend/.env
 | `SUPABASE_DB_URL` | **yes** | Postgres connection string the server uses |
 | `TEST_SUPABASE_DB_URL` | for tests | same server, database `tanilink_test` |
 | `GEMINI_API_KEY` | no | Gemini key for `POST /api/agent/runs` |
-| `GEMINI_MODEL` | no (default `gemini-flash-latest`) | Gemini model id |
+| `GEMINI_MODEL` | no (default `gemini-2.5-flash`) | Gemini model id |
 
 Both `.env` files are read: the backend loads `../.env` then `./.env`, so a value in
 `backend/.env` wins over the same key at the repo root. Never commit either file.
@@ -44,7 +44,7 @@ bash backend/scripts/migrate.sh '<url>'    # explicit URL wins over both
 ```
 
 The script applies `supabase/migrations/0001_schema.sql`, `0002_functions.sql`,
-`0003_trace_seq_unique.sql`, then `supabase/seed.sql`.
+`0003_trace_seq_unique.sql`, `0004_buyer_coordinates.sql`, then `supabase/seed.sql`.
 
 `scripts/migrate.sh` is **not idempotent**: the seed uses plain inserts, so a second run collides
 with the rows already there. It expects a fresh `public` schema. To reset the demo data:
@@ -56,10 +56,20 @@ psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 \
   -f supabase/migrations/0001_schema.sql \
   -f supabase/migrations/0002_functions.sql \
   -f supabase/migrations/0003_trace_seq_unique.sql \
+  -f supabase/migrations/0004_buyer_coordinates.sql \
   -f supabase/seed.sql
 ```
 
 That drops and recreates the whole `public` schema. Only synthetic demo data lives there.
+
+To wipe every application table instead of reseeding (schema stays, next offer id restarts at `TL-207`):
+
+```bash
+cd backend
+psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -c "truncate table public.audit_logs, public.outbox_messages, public.offer_trace_steps, public.stock_reservations, public.offers, public.agent_runs, public.buyer_commodities, public.buyers, public.harvest_lots, public.farmers, public.market_prices, public.commodities restart identity cascade; alter sequence public.offer_id_seq restart with 207;"
+```
+
+`seed.sql` stays for the test database and demo resets.
 
 ## Run
 
@@ -80,7 +90,7 @@ Frontend, from the repo root: `npm run dev` → <http://localhost:5173>. Vite pr
 cd backend && npm test
 ```
 
-82 tests, `node --test`, no test framework. `npm run typecheck` runs `tsc --noEmit`.
+84 tests, `node --test`, no test framework. `npm run typecheck` runs `tsc --noEmit`.
 
 **Test database guard.** Database tests import `test/useTestDatabase.ts` first. It sets
 `SUPABASE_DB_URL` to `TEST_SUPABASE_DB_URL` before `src/config.ts` is evaluated, so routes under
@@ -104,14 +114,15 @@ Expect the suite to take about two minutes; it rebuilds the schema per file.
 | PATCH | `/api/offers/:id` | edit price/volume, recomputes gate |
 | POST | `/api/offers/bulk-approve` | body `{commodityId}`, atomic |
 | GET | `/api/market-prices`, `/api/commodities` | market history and catalogue |
-| GET | `/api/farmers`, `/api/buyers` | directory |
+| GET | `/api/farmers`, `/api/buyers` | directory, buyers include real `coords { lat, lng }` |
+| GET | `/api/regions` | cooperative origin `{ name, city, latitude, longitude }` |
 | GET | `/api/logs?limit=` | audit log, default limit 100 |
 | POST | `/api/agent/runs` | `202 {runId}`; needs `GEMINI_API_KEY` |
 | GET | `/api/agent/runs/:runId` | run status, error, trace, offers |
 
 ## Verification (2026-12-22, observed)
 
-Suite: `npm test` → **82 tests, 82 pass, 0 fail** (131 s).
+Suite: `npm test` → **84 tests, 84 pass, 0 fail** (126 s).
 
 Live sequence against a backend on `PORT=3100` with the freshly seeded database:
 

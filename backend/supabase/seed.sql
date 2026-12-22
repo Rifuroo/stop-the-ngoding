@@ -49,13 +49,13 @@ insert into public.harvest_lots (id, farmer_id, commodity_id, volume_kg, harvest
   ('L-BR-01', 'F-07', 'beras', 1250, null, 'Premium');
 
 insert into public.buyers
-  (id, name, city, type, max_order_kg, channel, coords_x, coords_y, reliability, avg_price_vs_market_pct, logistics_cost_idr)
+  (id, name, city, type, max_order_kg, channel, latitude, longitude, reliability, avg_price_vs_market_pct, logistics_cost_idr)
 values
-  ('B-01', 'Resto Sambal Nusantara', 'Jakarta Selatan', 'Restoran', 180, 'WhatsApp', 265, 125, 98, 2.1, 450000),
-  ('B-02', 'Pasar Induk Kramat Jati', 'Jakarta Timur', 'Pasar Grosir', 500, 'Telegram', 500, 112, 95, 0.0, 400000),
-  ('B-03', 'Hotel Purnama Bogor', 'Bogor Tengah', 'Perhotelan', 250, 'Email', 350, 295, 92, -4.2, 180000),
-  ('B-04', 'Catering Sari Rasa', 'Depok', 'Catering', 200, 'Email', 390, 215, 96, 1.5, 220000),
-  ('B-05', 'Koperasi Mitra Sejahtera', 'Jakarta Barat', 'Koperasi Mitra', 1000, 'Email', 185, 165, 99, 0.0, 650000);
+  ('B-01', 'Resto Sambal Nusantara', 'Jakarta Selatan', 'Restoran', 180, 'WhatsApp', -6.2615, 106.8106, 98, 2.1, 450000),
+  ('B-02', 'Pasar Induk Kramat Jati', 'Jakarta Timur', 'Pasar Grosir', 500, 'Telegram', -6.2760, 106.8720, 95, 0.0, 400000),
+  ('B-03', 'Hotel Purnama Bogor', 'Bogor Tengah', 'Perhotelan', 250, 'Email', -6.5950, 106.8166, 92, -4.2, 180000),
+  ('B-04', 'Catering Sari Rasa', 'Depok', 'Catering', 200, 'Email', -6.4025, 106.7942, 96, 1.5, 220000),
+  ('B-05', 'Koperasi Mitra Sejahtera', 'Jakarta Barat', 'Koperasi Mitra', 1000, 'Email', -6.1683, 106.7588, 99, 0.0, 650000);
 
 insert into public.buyer_commodities (buyer_id, commodity_id) values
   ('B-01', 'cabai_rawit'), ('B-01', 'bawang_merah'),

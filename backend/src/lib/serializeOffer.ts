@@ -10,8 +10,8 @@ export interface OfferRow {
   buyer_name: string | null
   buyer_city: string | null
   buyer_channel: string | null
-  coords_x: string | number | null
-  coords_y: string | number | null
+  latitude: string | number | null
+  longitude: string | number | null
   volume_kg: number
   market_ref_price: number
   offer_price: number
@@ -62,7 +62,7 @@ export interface OfferResponse {
   messageDraft: string
   farmerNet: number
   trace: TraceStepResponse[]
-  coords: { x: number; y: number } | null
+  coords: { lat: number; lng: number } | null
 }
 
 export function serializeTrace(trace: TraceStepRow[]): TraceStepResponse[] {
@@ -99,8 +99,8 @@ export function serializeOffer(row: OfferRow, trace: TraceStepRow[]): OfferRespo
     farmerNet: computeFarmerNet(row.offer_price, row.volume_kg, row.logistics_cost),
     trace: serializeTrace(trace),
     coords:
-      row.coords_x === null || row.coords_y === null
+      row.latitude === null || row.longitude === null
         ? null
-        : { x: Number(row.coords_x), y: Number(row.coords_y) },
+        : { lat: Number(row.latitude), lng: Number(row.longitude) },
   }
 }

@@ -2,6 +2,7 @@ import '../useTestDatabase.ts'
 import test, { after, before } from 'node:test'
 import assert from 'node:assert/strict'
 import { buildServer } from '../../src/server.ts'
+import { config } from '../../src/config.ts'
 import { resetTestDatabase, testPool } from '../helpers.ts'
 import type { AgentRunResponse } from '../../src/services/agentRunStore.ts'
 
@@ -39,7 +40,13 @@ test('GET /api/agent/runs/:runId is 404 for an unknown run', async () => {
   assert.equal(response.json().error.code, 'NOT_FOUND')
 })
 
-test('a run without GEMINI_API_KEY ends failed with no offers and no outbox', async () => {
+test('a run without GEMINI_API_KEY ends failed with no offers and no outbox', async (t) => {
+  const originalKey = config.geminiApiKey
+  config.geminiApiKey = undefined
+  t.after(() => {
+    config.geminiApiKey = originalKey
+  })
+
   const created = await server.inject({
     method: 'POST',
     url: '/api/agent/runs',
