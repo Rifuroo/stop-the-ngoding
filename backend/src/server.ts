@@ -19,6 +19,14 @@ export function buildServer(): FastifyInstance {
         .status(error.httpStatus)
         .send({ error: { code: error.code, message: error.message, details: error.details ?? {} } })
     }
+    // Fastify's own request errors (bad JSON, unsupported media type) are client mistakes, not 500s.
+    const clientError = error as { statusCode?: number; message?: string }
+    const status = clientError.statusCode ?? 500
+    if (status < 500) {
+      return reply
+        .status(status)
+        .send({ error: { code: 'VALIDATION_ERROR', message: clientError.message ?? 'Invalid request', details: {} } })
+    }
     server.log.error(error)
     return reply.status(500).send({ error: { code: 'INTERNAL', message: 'Internal server error', details: {} } })
   })

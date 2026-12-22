@@ -27,6 +27,13 @@ export class AppError extends Error {
   }
 }
 
-export function isPgError(error: unknown): error is { code: string } {
-  return typeof error === 'object' && error !== null && typeof (error as { code?: unknown }).code === 'string'
+// pg errors carry a 5-character SQLSTATE; our own RPCs use the PT4xx style codes.
+// AppError also has a string `code`, so it is excluded first or it would be remapped.
+const SQLSTATE = /^(PT\d{3}|[0-9A-Z]{5})$/
+
+export function isPgError(error: unknown): error is Error & { code: string } {
+  if (error instanceof AppError) return false
+  if (typeof error !== 'object' || error === null) return false
+  const code = (error as { code?: unknown }).code
+  return typeof code === 'string' && SQLSTATE.test(code)
 }
