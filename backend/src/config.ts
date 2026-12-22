@@ -9,7 +9,7 @@ const envSchema = z.object({
     .string()
     .optional()
     .transform((value) => (value ? value : undefined)),
-  GEMINI_MODEL: z.string().min(1).default('gemini-flash-latest'),
+  GEMINI_MODEL: z.string().min(1).default('gemini-2.5-flash'),
 })
 
 const parsed = envSchema.safeParse(process.env)

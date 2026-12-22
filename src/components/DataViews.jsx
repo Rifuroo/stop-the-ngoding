@@ -29,7 +29,7 @@ export function FarmersView({ farmers }) {
             {farmers.length === 0 && (
               <tr>
                 <td colSpan={7} className="px-5 py-10 text-center text-[#57534E]">
-                  Memuat data dari server…
+                  Belum ada data anggota.
                 </td>
               </tr>
             )}
@@ -62,7 +62,7 @@ export function BuyersView({ buyers }) {
     <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
       {buyers.length === 0 && (
         <p className="rounded-lg border border-stone-300 bg-white px-5 py-10 text-center text-xs text-[#57534E]">
-          Memuat data dari server…
+          Belum ada data pembeli.
         </p>
       )}
       {buyers.map((b) => (

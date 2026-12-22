@@ -44,6 +44,7 @@ export const fetchMarketPrices = () => apiGet('/market-prices')
 export const fetchOffers = () => apiGet('/offers')
 export const fetchFarmers = () => apiGet('/farmers')
 export const fetchBuyers = () => apiGet('/buyers')
+export const fetchRegions = () => apiGet('/regions')
 export const fetchLogs = (params = {}) => apiGet(`/logs?${new URLSearchParams(params)}`)
 
 export const approveOffer = (id) => apiSend('POST', `/offers/${encodeURIComponent(id)}/approve`)

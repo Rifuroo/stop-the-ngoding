@@ -27,6 +27,7 @@ import {
   fetchLogs,
   fetchMarketPrices,
   fetchOffers,
+  fetchRegions,
   rejectOffer,
   startAgentRun,
   updateOffer,
@@ -44,6 +45,7 @@ export default function App() {
   const [commodities, setCommodities] = useState([])
   const [farmers, setFarmers] = useState([])
   const [buyers, setBuyers] = useState([])
+  const [origin, setOrigin] = useState(null)
   const [loadError, setLoadError] = useState(null)
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedOfferId, setSelectedOfferId] = useState(null)
@@ -95,12 +97,14 @@ export default function App() {
 
   const refreshDirectory = useCallback(async () => {
     try {
-      const [nextFarmers, nextBuyers] = await Promise.all([
+      const [nextFarmers, nextBuyers, nextRegions] = await Promise.all([
         fetchFarmers(),
         fetchBuyers(),
+        fetchRegions(),
       ])
       setFarmers(nextFarmers)
       setBuyers(nextBuyers)
+      setOrigin(nextRegions.origin)
       setLoadError(null)
     } catch (error) {
       setLoadError(error.message)
@@ -512,6 +516,7 @@ export default function App() {
           {activeTab === 'map' && (
             <RouteMapView
               offers={offers}
+              origin={origin}
               onApproveAllCabai={handleApproveAllCabai}
               onGoToApproval={() => setActiveTab('approval')}
             />

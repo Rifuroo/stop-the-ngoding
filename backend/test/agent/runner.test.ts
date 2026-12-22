@@ -55,6 +55,17 @@ test('a run inside the timeout ends completed', async () => {
   assert.equal(run.error, null)
 })
 
+test('an ADK error event fails the run instead of completing it', async () => {
+  const runId = await createRun('uji error event')
+  await runWithTimeout(runId, async function* () {
+    yield { errorCode: '503', errorMessage: 'model overloaded' }
+  })
+
+  const run = await readRun(runId)
+  assert.equal(run.status, 'failed')
+  assert.match(run.error ?? '', /503.*model overloaded/)
+})
+
 test('concurrent tool calls get distinct trace seq', async () => {
   const runId = await createRun('uji paralel')
   await Promise.all([

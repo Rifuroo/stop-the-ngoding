@@ -191,7 +191,23 @@ export default function OverviewTable({
             ))}
           </div>
 
-          {filtered.length === 0 ? (
+          {offers.length === 0 ? (
+            <div className="px-6 py-12 text-center">
+              <p className="text-sm font-semibold text-[#1C1917]">
+                Belum ada penawaran panen.
+              </p>
+              <p className="mt-1 text-xs text-[#57534E]">
+                Jalankan agen untuk membuat draf penawaran pertama dari stok dan harga pasar yang tersedia.
+              </p>
+              <button
+                type="button"
+                onClick={onOpenGraphTab}
+                className="tap-target mt-4 rounded-md bg-[#164E30] px-4 py-2 text-xs font-semibold text-white hover:bg-[#14532D]"
+              >
+                Jalankan Agen
+              </button>
+            </div>
+          ) : filtered.length === 0 ? (
             <div className="px-6 py-12 text-center">
               <p className="text-sm font-semibold text-[#1C1917]">
                 Tidak ada penawaran yang cocok dengan filter saat ini.

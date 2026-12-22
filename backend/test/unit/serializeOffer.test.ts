@@ -10,8 +10,8 @@ const offerRow: OfferRow = {
   buyer_name: 'Resto Sambal Nusantara',
   buyer_city: 'Jakarta Selatan',
   buyer_channel: 'WhatsApp',
-  coords_x: '265',
-  coords_y: '125',
+  latitude: '-6.2615',
+  longitude: '106.8106',
   volume_kg: 150,
   market_ref_price: 48000,
   offer_price: 49000,
@@ -40,7 +40,7 @@ test('serializeOffer maps joined columns to the camelCase response shape', () =>
   assert.equal(result.buyer, 'Resto Sambal Nusantara')
   assert.equal(result.city, 'Jakarta Selatan')
   assert.equal(result.channel, 'WhatsApp')
-  assert.deepEqual(result.coords, { x: 265, y: 125 })
+  assert.deepEqual(result.coords, { lat: -6.2615, lng: 106.8106 })
   assert.equal(result.volumeKg, 150)
   assert.equal(result.marketRefPrice, 48000)
   assert.equal(result.offerPrice, 49000)

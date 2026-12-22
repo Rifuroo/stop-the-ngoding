@@ -1,6 +1,7 @@
 import { formatRp } from '../lib/format'
 
 function MiniSparkline({ points, positive }) {
+  if (!points || points.length < 2) return null
   const min = Math.min(...points)
   const max = Math.max(...points)
   const range = max - min || 1
@@ -41,6 +42,9 @@ export default function LiveTicker({ commodities }) {
     >
       <div className="mx-auto flex max-w-[1600px] items-center justify-between gap-4 overflow-x-auto">
         <div className="flex items-center gap-6 whitespace-nowrap">
+          {commodities.length === 0 && (
+            <span className="text-xs text-[#57534E]">Belum ada harga acuan pasar.</span>
+          )}
           {commodities.map((c) => {
             const positive = c.delta >= 0
             return (
@@ -64,9 +68,11 @@ export default function LiveTicker({ commodities }) {
             )
           })}
         </div>
-        <span className="hidden shrink-0 text-[11px] font-medium text-[#44403C] xl:inline">
-          Perubahan 7 hari terakhir
-        </span>
+        {commodities.length > 0 && (
+          <span className="hidden shrink-0 text-[11px] font-medium text-[#44403C] xl:inline">
+            Perubahan 7 hari terakhir
+          </span>
+        )}
       </div>
     </div>
   )

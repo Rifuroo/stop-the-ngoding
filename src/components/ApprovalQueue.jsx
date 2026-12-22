@@ -108,16 +108,19 @@ export default function ApprovalQueue({
   }
 
   if (!activeOffer) {
+    const noOffers = offers.length === 0
     return (
       <section className="rounded-lg border border-stone-300 bg-white px-6 py-16 text-center">
         <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#DCFCE7] text-[#14532D]">
           <CheckCircle2 className="h-6 w-6" aria-hidden="true" />
         </div>
         <h2 className="mt-4 text-base font-semibold text-[#1C1917]">
-          Semua antrean persetujuan sudah selesai
+          {noOffers ? 'Belum ada penawaran untuk disetujui' : 'Semua antrean persetujuan sudah selesai'}
         </h2>
         <p className="mx-auto mt-1 max-w-md text-sm text-[#57534E]">
-          Tidak ada draf penawaran yang tertahan saat ini. Anda dapat membuat draf baru dengan menjalankan agen.
+          {noOffers
+            ? 'Database penawaran masih kosong. Jalankan agen setelah data referensi (komoditas, stok, pembeli) tersedia.'
+            : 'Tidak ada draf penawaran yang tertahan saat ini. Anda dapat membuat draf baru dengan menjalankan agen.'}
         </p>
         <button
           type="button"

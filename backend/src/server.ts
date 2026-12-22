@@ -8,6 +8,7 @@ import { offerRoutes } from './routes/offers.ts'
 import { directoryRoutes } from './routes/directory.ts'
 import { logRoutes } from './routes/logs.ts'
 import { agentRunRoutes } from './routes/agentRuns.ts'
+import { regionRoutes } from './routes/regions.ts'
 
 export function buildServer(): FastifyInstance {
   const server = Fastify({ logger: { level: 'warn' } })
@@ -44,6 +45,7 @@ export function buildServer(): FastifyInstance {
   server.register(directoryRoutes, { prefix: '/api' })
   server.register(logRoutes, { prefix: '/api' })
   server.register(agentRunRoutes, { prefix: '/api' })
+  server.register(regionRoutes, { prefix: '/api' })
 
   return server
 }

@@ -26,6 +26,7 @@ const sqlFiles = [
   'migrations/0001_schema.sql',
   'migrations/0002_functions.sql',
   'migrations/0003_trace_seq_unique.sql',
+  'migrations/0004_buyer_coordinates.sql',
   'seed.sql',
 ]
 
