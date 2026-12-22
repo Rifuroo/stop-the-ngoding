@@ -1,7 +1,8 @@
+import '../useTestDatabase.ts'
 import test, { after, before } from 'node:test'
 import assert from 'node:assert/strict'
 import { buildServer } from '../../src/server.ts'
-import { resetTestDatabase } from '../helpers.ts'
+import { resetTestDatabase, testPool } from '../helpers.ts'
 import type { OfferResponse } from '../../src/lib/serializeOffer.ts'
 import type { OfferDetailResponse } from '../../src/services/offerQueries.ts'
 import type { MarketPriceResponse } from '../../src/services/market.ts'
@@ -81,4 +82,36 @@ test('GET /api/logs respects limit and offerId', async () => {
   assert.equal(logs.length, 2)
   assert.ok(logs.every((log) => log.offerId === 'TL-204'))
   assert.match(logs[0].id, /^L-\d+$/)
+})
+
+test('reallocated offer lots stay unique after an edit releases the old reservations', async () => {
+  await testPool.query("select update_offer('TL-204', 49000, 150, 'Pengurus')")
+  const response = await server.inject({ method: 'GET', url: '/api/offers/TL-204' })
+  const offer = response.json<OfferDetailResponse>()
+  const lotIds = offer.lots.map((lot) => lot.lotId)
+  assert.equal(lotIds.length, 2)
+  assert.deepEqual(lotIds, ['L-CR-01', 'L-CR-02'])
+  assert.equal(new Set(lotIds).size, lotIds.length)
+})
+
+test('rejected offer holds no lots', async () => {
+  await testPool.query("select reject_offer('TL-205', 'Pengurus', 'uji')")
+  const response = await server.inject({ method: 'GET', url: '/api/offers/TL-205' })
+  const offer = response.json<OfferDetailResponse>()
+  assert.deepEqual(offer.lots, [])
+})
+
+test('commodity without price history still appears with zero price and delta', async () => {
+  await testPool.query("insert into commodities (id, name, unit) values ('uji_tanpa_harga', 'Uji Tanpa Harga', 'kg')")
+  try {
+    const response = await server.inject({ method: 'GET', url: '/api/market-prices' })
+    const rows = response.json<MarketPriceResponse[]>()
+    const row = rows.find((item) => item.id === 'uji_tanpa_harga')
+    assert.ok(row)
+    assert.equal(row.price, 0)
+    assert.equal(row.delta, 0)
+    assert.deepEqual(row.sparkline, [])
+  } finally {
+    await testPool.query("delete from commodities where id = 'uji_tanpa_harga'")
+  }
 })

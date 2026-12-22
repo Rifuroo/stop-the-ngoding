@@ -109,7 +109,7 @@ export async function getOffer(id: string): Promise<OfferDetailResponse> {
       lot.harvest_date
     from stock_reservations allocation
     join harvest_lots lot on lot.id = allocation.harvest_lot_id
-    where allocation.offer_id = $1
+    where allocation.offer_id = $1 and allocation.status <> 'released'
     order by lot.harvest_date nulls last, lot.id
   `,
     [id],

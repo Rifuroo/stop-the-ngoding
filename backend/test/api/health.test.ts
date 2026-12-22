@@ -1,3 +1,4 @@
+import '../useTestDatabase.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { buildServer } from '../../src/server.ts'

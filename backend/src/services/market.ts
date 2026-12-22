@@ -37,19 +37,19 @@ export async function listMarketPrices(): Promise<MarketPriceResponse[]> {
       commodity.id,
       commodity.name,
       commodity.unit,
-      latest_price.region,
-      latest_price.price,
-      price_history.sparkline,
+      coalesce(latest_price.region, '') as region,
+      coalesce(latest_price.price, 0) as price,
+      coalesce(price_history.sparkline, '{}'::integer[]) as sparkline,
       coalesce(stock.available_kg, 0)::int as stock_kg
     from commodities commodity
-    join lateral (
+    left join lateral (
       select price.region, price.price_per_kg as price
       from market_prices price
       where price.commodity_id = commodity.id
       order by price.recorded_at desc, price.id desc
       limit 1
     ) latest_price on true
-    join lateral (
+    left join lateral (
       select array_agg(price.price_per_kg order by price.recorded_at, price.id) as sparkline
       from market_prices price
       where price.commodity_id = commodity.id
