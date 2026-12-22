@@ -64,6 +64,34 @@ test('changing volume re-reserves lots of the offer commodity', async () => {
   assert.equal(own.rows[0].kg, 100)
 })
 
+test('edit whose farmer net is negative is rejected without changing the offer', async () => {
+  await resetTestDatabase()
+  // 1000 * 10 - 450000 = -440000
+  await assert.rejects(
+    testPool.query("select update_offer('TL-204', 1000, 10, 'Pengurus')"),
+    (error: PgError) => error.code === 'PT422',
+  )
+  const row = await testPool.query("select offer_price, volume_kg from offers where id = 'TL-204'")
+  assert.deepEqual(row.rows[0], { offer_price: 49000, volume_kg: 150 })
+  const reserved = await testPool.query(
+    "select coalesce(sum(volume_kg),0)::int as kg from stock_reservations where offer_id = 'TL-204' and status = 'reserved'",
+  )
+  assert.equal(reserved.rows[0].kg, 150)
+})
+
+test('create_offer_drafts rejects a draft whose farmer net is negative', async () => {
+  await resetTestDatabase()
+  // 1000 * 10 - 400000 = -390000; stock and max_order would otherwise pass.
+  await assert.rejects(
+    testPool.query(`select create_offer_drafts(null, '[
+      {"commodityId":"tomat","buyerId":"B-02","volumeKg":10,"offerPrice":1000}
+    ]'::jsonb, 'Agen')`),
+    (error: PgError) => error.code === 'PT422',
+  )
+  const count = await testPool.query("select count(*)::int as n from offers where id > 'TL-206'")
+  assert.equal(count.rows[0].n, 0)
+})
+
 test('reject releases reserved stock and blocks later edit', async () => {
   await resetTestDatabase()
   await testPool.query("select reject_offer('TL-204','Pengurus','uji')")

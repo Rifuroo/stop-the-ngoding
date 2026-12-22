@@ -184,6 +184,9 @@ begin
   if p_volume_kg is null or p_volume_kg < 10 then
     raise exception 'Volume minimal 10 kg' using errcode = 'PT422';
   end if;
+  if p_offer_price::bigint * p_volume_kg - v_offer.logistics_cost < 0 then
+    raise exception 'Net petani tidak boleh negatif (harga x volume - ongkir < 0)' using errcode = 'PT422';
+  end if;
 
   if p_volume_kg <> v_offer.volume_kg then
     update public.stock_reservations r
@@ -318,6 +321,10 @@ begin
     if v_volume_kg > v_buyer.max_order_kg then
       raise exception 'Volume % kg melebihi batas order pembeli % (% kg)',
         v_volume_kg, v_buyer.name, v_buyer.max_order_kg using errcode = 'PT422';
+    end if;
+    if v_offer_price::bigint * v_volume_kg - v_buyer.logistics_cost_idr < 0 then
+      raise exception 'Net petani untuk % tidak boleh negatif (harga x volume - ongkir < 0)', v_buyer.name
+        using errcode = 'PT422';
     end if;
 
     v_ref_price := public.current_ref_price(v_commodity_id);
