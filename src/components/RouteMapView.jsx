@@ -1,6 +1,12 @@
 import { useState } from 'react'
 import { CheckCircle2, MapPin, Send, Navigation } from 'lucide-react'
-import { COOPERATIVE_ORIGIN, formatRp } from '../data/mockData'
+import { formatRp } from '../lib/format'
+
+const COOPERATIVE_ORIGIN = {
+  name: 'Gudang Koperasi (Bogor)',
+  city: 'Bogor',
+  coords: { x: 380, y: 365 },
+}
 
 export default function RouteMapView({ offers, onApproveAllCabai, onGoToApproval }) {
   const activeRoutes = offers.filter((o) => o.commodity === 'Cabai Rawit')
@@ -127,7 +133,7 @@ export default function RouteMapView({ offers, onApproveAllCabai, onGoToApproval
               <g transform={`translate(${COOPERATIVE_ORIGIN.coords.x - 98}, ${COOPERATIVE_ORIGIN.coords.y - 44})`}>
                 <rect width="196" height="28" rx="4" fill="#1C1917" />
                 <text x="98" y="18" textAnchor="middle" fontSize="11" fontWeight="600" fill="#FFFFFF">
-                  {COOPERATIVE_ORIGIN.name} (320 kg)
+                  {COOPERATIVE_ORIGIN.name} ({totalVolume} kg)
                 </text>
               </g>
             </g>

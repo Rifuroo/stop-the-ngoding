@@ -7,7 +7,7 @@ import {
   XCircle,
   ChevronRight,
 } from 'lucide-react'
-import { formatRp, getPriceDiff } from '../data/mockData'
+import { formatRp, getPriceDiff } from '../lib/format'
 
 function StatusBadge({ status }) {
   if (status === 'pending_approval') {

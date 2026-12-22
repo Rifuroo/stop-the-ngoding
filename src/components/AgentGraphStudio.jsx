@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import {
   Play,
   RotateCcw,
@@ -10,7 +10,7 @@ import {
   XCircle,
   AlertTriangle,
 } from 'lucide-react'
-import { formatRp } from '../data/mockData'
+import { formatRp } from '../lib/format'
 
 function NodeCard({ title, subtitle, status, highlight }) {
   const styleClass = highlight
@@ -48,78 +48,83 @@ function NodeCard({ title, subtitle, status, highlight }) {
   )
 }
 
+// Trace results are short prose written by the tool itself; a node without an entry has no data yet.
+function lastTraceResult(trace, toolPrefix) {
+  const entry = [...trace].reverse().find((item) => item.tool.startsWith(toolPrefix))
+  return entry?.result ?? null
+}
+
+const NO_TRACE = 'Menunggu data run'
+
 export default function AgentGraphStudio({
   offers,
+  agentRun,
+  onStartAgentRun,
   onApprove,
   onReject,
   onGoToApproval,
-  onCreateSimulatedRun,
 }) {
   const defaultPrompt =
     'Anggota kami panen cabai rawit 300 kg minggu depan, carikan pembeli dan buatkan penawaran.'
   const [prompt, setPrompt] = useState(defaultPrompt)
-  const [step, setStep] = useState(5)
-  const [isRunning, setIsRunning] = useState(false)
   const [simError, setSimError] = useState('')
   const [inspectorTab, setInspectorTab] = useState('state')
-  const timersRef = useRef([])
+  // The reset button returns the diagram to idle without touching the stored run.
+  const [resetStep, setResetStep] = useState(null)
 
-  useEffect(() => {
-    return () => {
-      timersRef.current.forEach(clearTimeout)
-    }
-  }, [])
+  const runStatus = agentRun?.status ?? null
+  const trace = agentRun?.trace ?? []
+  const isRunning = runStatus === 'queued' || runStatus === 'running'
 
   const pendingCabai =
     offers.find((o) => o.id === 'TL-204') ||
-    offers.find((o) => o.status === 'pending_approval') ||
-    offers[0]
+    offers.find((o) => o.status === 'pending_approval' || o.status === 'gate_price_low') ||
+    offers[0] ||
+    null
 
-  const isSent = pendingCabai?.status === 'sent'
-  const effectiveStep = isSent && step === 5 ? 6 : step
+  // Prefer the live offer rows so approving after the poll stopped still moves the diagram to node 6.
+  const runOffers = (agentRun?.offers ?? []).map(
+    (runOffer) => offers.find((offer) => offer.id === runOffer.id) || runOffer,
+  )
+  const runAllSent = runOffers.length > 0 && runOffers.every((o) => o.status === 'sent')
 
-  function clearTimers() {
-    timersRef.current.forEach(clearTimeout)
-    timersRef.current = []
-  }
+  // Ruling: the trace drives the diagram; a completed run rests at the approval gate unless all its offers went out.
+  const derivedStep = isRunning
+    ? Math.min(trace.length + 1, 5)
+    : runStatus === 'completed'
+      ? runAllSent
+        ? 6
+        : 5
+      : 0
+  const effectiveStep = isRunning ? derivedStep : (resetStep ?? derivedStep)
+  const errorMessage = simError || agentRun?.error || ''
+
+  const marketSubtitle = lastTraceResult(trace, 'get_market_price') ?? NO_TRACE
+  const stockSubtitle = lastTraceResult(trace, 'check_farmer_stock') ?? NO_TRACE
+  const buyersSubtitle = lastTraceResult(trace, 'query_buyers') ?? NO_TRACE
+  const offerSubtitle = lastTraceResult(trace, 'calculate_offer') ?? NO_TRACE
 
   function runSimulation() {
     if (isRunning) return
-    if (!prompt.trim()) {
+    const trimmedPrompt = prompt.trim()
+    if (!trimmedPrompt) {
       setSimError('Tuliskan instruksi panen terlebih dahulu sebelum menjalankan simulasi.')
       return
     }
     setSimError('')
-    clearTimers()
-    setIsRunning(true)
-    setStep(1)
-
-    timersRef.current = [
-      setTimeout(() => setStep(2), 600),
-      setTimeout(() => setStep(3), 1250),
-      setTimeout(() => setStep(4), 1900),
-      setTimeout(() => {
-        setStep(5)
-        setIsRunning(false)
-        if (prompt.trim() !== defaultPrompt && onCreateSimulatedRun) {
-          onCreateSimulatedRun(prompt.trim())
-        }
-      }, 2550),
-    ]
+    setResetStep(null)
+    onStartAgentRun(trimmedPrompt)
   }
 
   function handleReset() {
-    clearTimers()
-    setIsRunning(false)
     setSimError('')
-    setStep(0)
+    setResetStep(0)
   }
 
   function handleResumeApprove() {
     if (pendingCabai) {
       onApprove(pendingCabai.id)
     }
-    setStep(6)
   }
 
   const nodeStatus = (index) => {
@@ -160,7 +165,7 @@ export default function AgentGraphStudio({
               ) : (
                 <Play className="h-4 w-4" aria-hidden="true" />
               )}
-              {isRunning ? 'Menjalankan langkah...' : 'Jalankan Simulasi'}
+              {isRunning ? 'Menjalankan langkah...' : 'Jalankan Agen'}
             </button>
             <button
               type="button"
@@ -172,10 +177,10 @@ export default function AgentGraphStudio({
             </button>
           </div>
         </div>
-        {simError && (
+        {errorMessage && (
           <p role="alert" className="mt-2 flex items-center gap-1.5 text-xs font-medium text-[#881337]">
             <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            {simError}
+            {errorMessage}
           </p>
         )}
       </section>
@@ -240,7 +245,7 @@ export default function AgentGraphStudio({
               : effectiveStep === 6
                 ? 'Status: Disetujui dan Terkirim'
                 : isRunning
-                  ? `Status: Menjalankan langkah ${step} dari 5`
+                  ? `Status: Menjalankan langkah ${Math.min(effectiveStep, 5)} dari 5`
                   : 'Status: Siap dijalankan'}
           </div>
 
@@ -254,7 +259,7 @@ export default function AgentGraphStudio({
 
             <NodeCard
               title="get_market_price()"
-              subtitle="Rp 48.000/kg di Bogor (+4.2%)"
+              subtitle={marketSubtitle}
               status={nodeStatus(1)}
             />
 
@@ -279,14 +284,14 @@ export default function AgentGraphStudio({
               <div className="flex justify-center">
                 <NodeCard
                   title="check_farmer_stock()"
-                  subtitle="320 kg tersedia (4 anggota)"
+                  subtitle={stockSubtitle}
                   status={nodeStatus(2)}
                 />
               </div>
               <div className="flex justify-center">
                 <NodeCard
                   title="query_buyers()"
-                  subtitle="2 pembeli cocok (split 150/150)"
+                  subtitle={buyersSubtitle}
                   status={nodeStatus(3)}
                 />
               </div>
@@ -311,7 +316,7 @@ export default function AgentGraphStudio({
 
             <NodeCard
               title="calculate_offer()"
-              subtitle="Net petani Rp 6.900.000 (+2.1%)"
+              subtitle={offerSubtitle}
               status={nodeStatus(4)}
             />
             <div className="h-5 w-0.5 bg-[#B45309]" aria-hidden="true" />
@@ -386,6 +391,12 @@ export default function AgentGraphStudio({
               ))}
             </div>
 
+            {inspectorTab === 'state' && !pendingCabai && (
+              <p className="mt-3 rounded-md border border-stone-200 bg-[#FAF9F6] p-3 text-xs text-[#44403C]">
+                Belum ada penawaran untuk ditinjau. Jalankan agen terlebih dahulu.
+              </p>
+            )}
+
             {inspectorTab === 'state' && pendingCabai && (
               <div className="mt-3 space-y-3 text-xs">
                 <dl className="divide-y divide-stone-200 rounded-md border border-stone-300">
@@ -427,6 +438,12 @@ export default function AgentGraphStudio({
               </div>
             )}
 
+            {inspectorTab === 'json' && !pendingCabai && (
+              <p className="mt-3 rounded-md border border-stone-200 bg-[#FAF9F6] p-3 text-xs text-[#44403C]">
+                Belum ada data JSON. Jalankan agen terlebih dahulu.
+              </p>
+            )}
+
             {inspectorTab === 'json' && pendingCabai && (
               <pre className="mt-3 overflow-x-auto rounded-md bg-[#1C1917] p-3 font-mono text-[11px] leading-relaxed text-[#ECFDF5]">
 {`{
@@ -446,7 +463,7 @@ export default function AgentGraphStudio({
             <button
               type="button"
               onClick={handleResumeApprove}
-              disabled={effectiveStep === 6}
+              disabled={effectiveStep === 6 || !pendingCabai}
               className="tap-target flex w-full items-center justify-center gap-1.5 rounded-md bg-[#164E30] px-3 py-2.5 text-xs font-semibold text-white transition hover:bg-[#14532D] disabled:opacity-60"
             >
               <Send className="h-3.5 w-3.5" aria-hidden="true" />
