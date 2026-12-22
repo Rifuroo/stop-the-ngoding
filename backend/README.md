@@ -80,7 +80,7 @@ Frontend, from the repo root: `npm run dev` → <http://localhost:5173>. Vite pr
 cd backend && npm test
 ```
 
-77 tests, `node --test`, no test framework. `npm run typecheck` runs `tsc --noEmit`.
+79 tests, `node --test`, no test framework. `npm run typecheck` runs `tsc --noEmit`.
 
 **Test database guard.** Database tests import `test/useTestDatabase.ts` first. It sets
 `SUPABASE_DB_URL` to `TEST_SUPABASE_DB_URL` before `src/config.ts` is evaluated, so routes under
@@ -111,7 +111,7 @@ Expect the suite to take about two minutes; it rebuilds the schema per file.
 
 ## Verification (2026-12-22, observed)
 
-Suite: `npm test` → **77 tests, 77 pass, 0 fail** (110 s).
+Suite: `npm test` → **79 tests, 79 pass, 0 fail** (127 s).
 
 Live sequence against a backend on `PORT=3100` with the freshly seeded database:
 
@@ -152,13 +152,11 @@ Browser (Chrome via `agent-browser`), Vite on 5173 against the backend on 3100:
 Stok Anggota reads 20 kg both before and after approving TL-204. That is correct: availability
 subtracts `reserved` and `consumed` alike, and the seed already held TL-204's 150 kg as reserved.
 
-**Defect found during the browser run:** the PATCH edit from the approval queue fails in a browser.
-`@fastify/cors` defaults to `methods: 'GET,HEAD,POST'`, so the preflight for
-`PATCH /api/offers/:id` is answered without `PATCH` in `access-control-allow-methods` and Chrome
-blocks the request (`net::ERR_FAILED`). The same PATCH succeeds from curl. The gate-flip-by-edit
-behaviour is therefore verified at the API level and by unit tests, but not through the UI.
-Fix when the UI edit path matters: pass `methods: ['GET','HEAD','POST','PATCH']` to `cors` in
-`src/server.ts`.
+**CORS and the browser edit path:** `@fastify/cors` defaults to `methods: 'GET,HEAD,POST'`, which
+left PATCH out of the preflight allow-list and made the approval-queue edit fail in Chrome with
+`net::ERR_FAILED` while the same PATCH succeeded from curl. `src/server.ts` now passes
+`methods: ['GET', 'HEAD', 'POST', 'PATCH']`, and `test/api/cors.test.ts` asserts the preflight
+allows PATCH (and still allows POST) from the configured origin.
 
 ## Known gaps
 
@@ -170,5 +168,4 @@ checked against the installed 2.7.0 type definitions. Five `minor` review findin
 not region-scoped; the audit-log query defeats its indexes; `/commodities` has no route test; the
 trace order returned by `GET /offers/:id` is not asserted in a test). Six moderate npm advisories
 sit in the `@google/adk` dependency tree and were not investigated. `scripts/migrate.sh` is not
-idempotent and expects a fresh `public` schema, and the demo reset above drops that schema. The
-PATCH CORS defect above is also open.
+idempotent and expects a fresh `public` schema, and the demo reset above drops that schema.

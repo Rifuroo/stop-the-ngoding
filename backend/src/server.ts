@@ -12,7 +12,9 @@ import { agentRunRoutes } from './routes/agentRuns.ts'
 export function buildServer(): FastifyInstance {
   const server = Fastify({ logger: { level: 'warn' } })
 
-  server.register(cors, { origin: config.corsOrigin })
+  // PATCH is not in @fastify/cors's default allow-list, so the browser preflight for an offer edit
+  // would fail even though the same PATCH works from curl.
+  server.register(cors, { origin: config.corsOrigin, methods: ['GET', 'HEAD', 'POST', 'PATCH'] })
 
   server.setErrorHandler((error, _request, reply) => {
     if (error instanceof AppError) {
