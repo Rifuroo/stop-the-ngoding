@@ -1,6 +1,18 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { agentRunBody, logsQuery, updateOfferBody } from '../../src/lib/validation.ts'
+import { agentRunBody, logsQuery, rejectOfferBody, updateOfferBody } from '../../src/lib/validation.ts'
+
+test('rejectOfferBody accepts an empty reason', () => {
+  assert.deepEqual(rejectOfferBody.parse({ reason: '' }), { reason: '' })
+})
+
+test('rejectOfferBody accepts an omitted reason', () => {
+  assert.deepEqual(rejectOfferBody.parse({}), {})
+})
+
+test('rejectOfferBody rejects a non-string reason', () => {
+  assert.equal(rejectOfferBody.safeParse({ reason: 5 }).success, false)
+})
 
 test('updateOfferBody accepts a price and volume edit', () => {
   assert.deepEqual(updateOfferBody.parse({ offerPrice: 1000, volumeKg: 10 }), {

@@ -76,7 +76,7 @@ export function serializeTrace(trace: TraceStepRow[]): TraceStepResponse[] {
 }
 
 // ponytail: farmerNet computed here, never stored, so it always matches offerPrice and logisticsCost.
-export function serializeOffer(row: OfferRow, trace: TraceStepRow[] = []): OfferResponse {
+export function serializeOffer(row: OfferRow, trace: TraceStepRow[]): OfferResponse {
   return {
     id: row.id,
     commodityId: row.commodity_id,

@@ -3,7 +3,8 @@ import { z } from 'zod'
 // All request bodies reject unknown keys (controller decision 7).
 
 export const rejectOfferBody = z.strictObject({
-  reason: z.string().trim().min(1).optional(),
+  // Empty or whitespace-only reason is accepted; docs/backend-plan.md §5.3 and reject_offer() substitute the default.
+  reason: z.string().optional(),
 })
 
 // docs/backend-plan.md §5.3: only price and volume are editable; at least one must be present.
