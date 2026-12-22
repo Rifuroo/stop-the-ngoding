@@ -22,7 +22,12 @@ after(async () => {
 })
 
 const supabaseDir = fileURLToPath(new URL('../supabase/', import.meta.url))
-const sqlFiles = ['migrations/0001_schema.sql', 'migrations/0002_functions.sql', 'seed.sql']
+const sqlFiles = [
+  'migrations/0001_schema.sql',
+  'migrations/0002_functions.sql',
+  'migrations/0003_trace_seq_unique.sql',
+  'seed.sql',
+]
 
 // Rebuilds the schema from the same files migrate.sh applies, so tests never inherit prior state.
 export async function resetTestDatabase(): Promise<void> {

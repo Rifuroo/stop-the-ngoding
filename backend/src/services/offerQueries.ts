@@ -81,7 +81,9 @@ const OFFER_SELECT = `
       order by step.seq
     ) as steps
     from offer_trace_steps step
+    -- Agent offers trace their steps under the run id (docs/backend-plan.md §5.4), so merge both.
     where step.offer_id = offer.id
+       or (offer.run_id is not null and step.run_id = offer.run_id)
   ) trace on true
 `
 

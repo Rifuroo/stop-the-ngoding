@@ -1,12 +1,30 @@
 import { FunctionTool } from '@google/adk'
 import { z } from 'zod'
-import { query } from '../db.ts'
+import { query, withTransaction } from '../db.ts'
 import { AppError, isPgError } from '../errors.ts'
 import { computeFarmerNet, computeGate, type TraceStatus } from '../lib/money.ts'
 import { listBuyers, listFarmers } from '../services/directory.ts'
 import { listCommodities, listMarketPrices } from '../services/market.ts'
 
-// One row per tool call. seq is computed in the same statement, so serial tool calls stay monotonic.
+// One row per tool call. ADK runs same-turn tools in parallel, so a per-run advisory lock
+// serializes seq assignment; the unique index is the safety net and one recomputed retry follows.
+async function insertTraceRow(
+  runId: string,
+  tool: string,
+  result: string,
+  durationMs: number,
+  status: TraceStatus,
+): Promise<void> {
+  await withTransaction(async (client) => {
+    await client.query('select pg_advisory_xact_lock(hashtext($1))', [runId])
+    await client.query(
+      `insert into offer_trace_steps (run_id, seq, tool, result, duration_ms, status)
+       values ($1, coalesce((select max(seq) from offer_trace_steps where run_id = $1), 0) + 1, $2, $3, $4, $5)`,
+      [runId, tool, result, durationMs, status],
+    )
+  })
+}
+
 async function writeTrace(
   runId: string | null | undefined,
   tool: string,
@@ -15,11 +33,16 @@ async function writeTrace(
   status: TraceStatus = 'done',
 ): Promise<void> {
   if (!runId) return
-  await query(
-    `insert into offer_trace_steps (run_id, seq, tool, result, duration_ms, status)
-     values ($1, coalesce((select max(seq) from offer_trace_steps where run_id = $1), 0) + 1, $2, $3, $4, $5)`,
-    [runId, tool, result, durationMs, status],
-  )
+  try {
+    await insertTraceRow(runId, tool, result, durationMs, status)
+  } catch (error) {
+    if (!isUniqueViolation(error)) throw error
+    await insertTraceRow(runId, tool, result, durationMs, status)
+  }
+}
+
+function isUniqueViolation(error: unknown): boolean {
+  return typeof error === 'object' && error !== null && (error as { code?: unknown }).code === '23505'
 }
 
 // The seed writes declarations like get_market_price("cabai_rawit", "Bogor"); keep that readable shape.

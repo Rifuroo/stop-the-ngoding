@@ -59,3 +59,26 @@ test('a run without GEMINI_API_KEY ends failed with no offers and no outbox', as
   const outbox = await testPool.query("select count(*)::int as n from outbox_messages where offer_id > 'TL-206'")
   assert.equal(outbox.rows[0].n, 0)
 })
+
+test('GET /api/offers/:id merges the trace written under the offer run id', async () => {
+  const run = await testPool.query<{ id: string }>("insert into agent_runs (prompt, status) values ('uji trace offer', 'completed') returning id")
+  const runId = run.rows[0].id
+  await testPool.query(
+    `insert into offer_trace_steps (run_id, seq, tool, result, duration_ms, status) values
+       ($1, 1, 'get_market_price("cabai_rawit")', 'Rp 48.000/kg', 12, 'done'),
+       ($1, 2, 'submit_offer_drafts("sukses")', 'Draf dibuat', 30, 'done')`,
+    [runId],
+  )
+  const draft = await testPool.query<{ offer_id: string }>(
+    `select create_offer_drafts($1, $2::jsonb, 'Agen') as offer_id`,
+    [runId, JSON.stringify([{ commodityId: 'cabai_rawit', buyerId: 'B-01', offerPrice: 48000, volumeKg: 10 }])],
+  )
+
+  const response = await server.inject({ method: 'GET', url: `/api/offers/${draft.rows[0].offer_id}` })
+  assert.equal(response.statusCode, 200)
+  const offer = response.json<{ trace: Array<{ tool: string }> }>()
+  assert.deepEqual(
+    offer.trace.map((step) => step.tool),
+    ['get_market_price("cabai_rawit")', 'submit_offer_drafts("sukses")'],
+  )
+})

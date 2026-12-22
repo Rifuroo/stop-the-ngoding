@@ -6,11 +6,40 @@ import { markRunCompleted, markRunFailed, markRunRunning } from '../services/age
 
 const APP_NAME = 'tanilink'
 const USER_ID = 'koperasi'
-const RUN_TIMEOUT_MS = 60_000
 const MAX_TOOL_STEPS = 12
+
+export const RUN_TIMEOUT_MS = 60_000
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
+}
+
+function timeoutMessage(timeoutMs: number): string {
+  return `Run melewati batas waktu ${timeoutMs / 1000} detik`
+}
+
+// ADK's runner returns quietly once the abort signal fires, so the signal decides the outcome.
+// Split out from runAgent so the timeout branch stays testable without a Gemini key.
+export async function runWithTimeout(
+  runId: string,
+  stream: (abortSignal: AbortSignal) => AsyncIterable<unknown> | Promise<AsyncIterable<unknown>>,
+  timeoutMs: number = RUN_TIMEOUT_MS,
+): Promise<void> {
+  await markRunRunning(runId)
+  const abortSignal = AbortSignal.timeout(timeoutMs)
+  try {
+    for await (const _event of await stream(abortSignal)) {
+      // Tool calls do the work and write their own trace rows.
+    }
+    if (abortSignal.aborted) {
+      await markRunFailed(runId, timeoutMessage(timeoutMs))
+      return
+    }
+    await markRunCompleted(runId)
+  } catch (error) {
+    const timedOut = error instanceof Error && (error.name === 'TimeoutError' || error.name === 'AbortError')
+    await markRunFailed(runId, timedOut ? timeoutMessage(timeoutMs) : errorMessage(error))
+  }
 }
 
 // Background worker for one run. Never throws: the route fires it with void, so a rejection
@@ -21,39 +50,36 @@ export async function runAgent(prompt: string, runId: string): Promise<void> {
     return
   }
 
-  await markRunRunning(runId)
-
   let toolSteps = 0
-  const agent = new LlmAgent({
-    name: 'tanilink_offer_agent',
-    model: config.geminiModel,
-    instruction: AGENT_INSTRUCTION,
-    tools: buildAgentTools(runId),
-    beforeToolCallback: () => {
-      toolSteps += 1
-      if (toolSteps > MAX_TOOL_STEPS) throw new Error(`Batas ${MAX_TOOL_STEPS} langkah tool terlampaui`)
-      return undefined
-    },
-  })
-
-  const runner = new InMemoryRunner({ agent, appName: APP_NAME })
   try {
-    const session = await runner.sessionService.createSession({ appName: APP_NAME, userId: USER_ID })
-    // Consume every event; tool calls do the work and write their own trace rows.
-    for await (const _event of runner.runAsync({
-      userId: USER_ID,
-      sessionId: session.id,
-      newMessage: { role: 'user', parts: [{ text: prompt }] },
-      abortSignal: AbortSignal.timeout(RUN_TIMEOUT_MS),
-    })) {
-      // no-op
-    }
-    await markRunCompleted(runId)
+    // Constructors sit inside the try so a bad model name fails the run instead of leaving it running.
+    const agent = new LlmAgent({
+      name: 'tanilink_offer_agent',
+      model: config.geminiModel,
+      instruction: AGENT_INSTRUCTION,
+      tools: buildAgentTools(runId),
+      beforeToolCallback: () => {
+        toolSteps += 1
+        if (toolSteps > MAX_TOOL_STEPS) throw new Error(`Batas ${MAX_TOOL_STEPS} langkah tool terlampaui`)
+        return undefined
+      },
+    })
+    const runner = new InMemoryRunner({ agent, appName: APP_NAME })
+
+    await runWithTimeout(runId, async (abortSignal) => {
+      const session = await runner.sessionService.createSession({
+        appName: APP_NAME,
+        userId: USER_ID,
+        sessionId: runId,
+      })
+      return runner.runAsync({
+        userId: USER_ID,
+        sessionId: session.id,
+        newMessage: { role: 'user', parts: [{ text: prompt }] },
+        abortSignal,
+      })
+    })
   } catch (error) {
-    const message =
-      error instanceof Error && (error.name === 'TimeoutError' || error.name === 'AbortError')
-        ? `Run melewati batas waktu ${RUN_TIMEOUT_MS / 1000} detik`
-        : errorMessage(error)
-    await markRunFailed(runId, message)
+    await markRunFailed(runId, errorMessage(error))
   }
 }
