@@ -170,8 +170,11 @@ trace order returned by `GET /offers/:id` is not asserted in a test). Six modera
 sit in the `@google/adk` dependency tree and were not investigated. `scripts/migrate.sh` is not
 idempotent and expects a fresh `public` schema, and the demo reset above drops that schema.
 
-Fixed since the first review, now covered by tests: CORS PATCH preflight (`test/api/cors.test.ts`),
+Fixed since the first review and covered by tests: CORS PATCH preflight (`test/api/cors.test.ts`),
 approve consuming every reserved row plus its `approved` audit entry (`test/db/rpcOffers.test.ts`),
-trace results stored as short prose instead of clipped JSON (`test/agent/tools.test.ts`), Indonesian
-date formatting in the UI, `isPgError` no longer classifying a 5-character OS code like `EPERM`, and
-the frontend run poller surviving transient errors (fails only after 3 consecutive ones).
+trace results stored as short prose instead of clipped JSON (`test/agent/tools.test.ts`), and
+`isPgError` no longer classifying a 5-character OS code like `EPERM` (`test/unit/errors.test.ts`).
+
+Fixed since the first review but verified only by build and manual inspection: Indonesian date
+formatting in the UI, and the frontend run poller surviving transient errors (fails only after 3
+consecutive ones). The repo has no frontend test harness, so neither has a test.
