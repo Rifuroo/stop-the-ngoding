@@ -1,6 +1,4 @@
-import { FARMERS, BUYERS } from '../data/mockData'
-
-export function FarmersView() {
+export function FarmersView({ farmers }) {
   return (
     <section className="rounded-lg border border-stone-300 bg-white">
       <div className="border-b border-stone-300 px-4 py-4 sm:px-5">
@@ -26,7 +24,14 @@ export function FarmersView() {
             </tr>
           </thead>
           <tbody className="divide-y divide-stone-200 text-xs">
-            {FARMERS.map((f) => (
+            {farmers.length === 0 && (
+              <tr>
+                <td colSpan={7} className="px-5 py-10 text-center text-[#57534E]">
+                  Memuat data dari server…
+                </td>
+              </tr>
+            )}
+            {farmers.map((f) => (
               <tr key={f.id} className="hover:bg-[#FAF9F6]">
                 <td className="px-4 py-3 font-mono font-medium text-[#44403C]">{f.id}</td>
                 <td className="px-4 py-3 font-medium text-[#1C1917]">{f.name}</td>
@@ -50,10 +55,15 @@ export function FarmersView() {
   )
 }
 
-export function BuyersView() {
+export function BuyersView({ buyers }) {
   return (
     <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-      {BUYERS.map((b) => (
+      {buyers.length === 0 && (
+        <p className="rounded-lg border border-stone-300 bg-white px-5 py-10 text-center text-xs text-[#57534E]">
+          Memuat data dari server…
+        </p>
+      )}
+      {buyers.map((b) => (
         <article
           key={b.id}
           className="rounded-lg border border-stone-300 bg-white p-4"

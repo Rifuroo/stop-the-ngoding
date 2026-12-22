@@ -10,7 +10,7 @@ import {
   XCircle,
   AlertTriangle,
 } from 'lucide-react'
-import { formatRp } from '../data/mockData'
+import { formatRp } from '../lib/format'
 
 function NodeCard({ title, subtitle, status, highlight }) {
   const styleClass = highlight

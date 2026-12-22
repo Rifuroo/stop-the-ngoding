@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   LayoutDashboard,
   ShieldCheck,
@@ -19,28 +19,38 @@ import AgentGraphStudio from './components/AgentGraphStudio'
 import RouteMapView from './components/RouteMapView'
 import { FarmersView, BuyersView, LogsView } from './components/DataViews'
 import {
-  COMMODITIES,
-  INITIAL_OFFERS,
-  INITIAL_LOGS,
-  formatRp,
-} from './data/mockData'
+  approveOffer,
+  bulkApprove,
+  fetchBuyers,
+  fetchFarmers,
+  fetchLogs,
+  fetchMarketPrices,
+  fetchOffers,
+  rejectOffer,
+  startAgentRun,
+  updateOffer,
+} from './lib/api'
 
-function nowTime() {
-  return new Date().toLocaleTimeString('id-ID', {
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-  })
-}
+const PENDING_STATUSES = ['pending_approval', 'gate_price_low']
+const isPendingOffer = (offer) => PENDING_STATUSES.includes(offer.status)
+// The map view is the Cabai Rawit allocation view, so bulk approve targets that commodity.
+const CABAI_RAWIT_ID = 'cabai_rawit'
 
 export default function App() {
   const [activeTab, setActiveTab] = useState('overview')
-  const [offers, setOffers] = useState(INITIAL_OFFERS)
-  const [logs, setLogs] = useState(INITIAL_LOGS)
+  const [offers, setOffers] = useState([])
+  const [logs, setLogs] = useState([])
+  const [commodities, setCommodities] = useState([])
+  const [farmers, setFarmers] = useState([])
+  const [buyers, setBuyers] = useState([])
+  const [loadError, setLoadError] = useState(null)
   const [searchQuery, setSearchQuery] = useState('')
-  const [selectedOfferId, setSelectedOfferId] = useState('TL-204')
+  const [selectedOfferId, setSelectedOfferId] = useState(null)
   const [toast, setToast] = useState(null)
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
+
+  const userPickedOffer = useRef(false)
+  const toastTimer = useRef(null)
 
   useEffect(() => {
     function onKeyDown(e) {
@@ -52,133 +62,139 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [mobileNavOpen])
 
-  const pendingCount = offers.filter(
-    (o) => o.status === 'pending_approval' || o.status === 'gate_price_low',
-  ).length
+  useEffect(() => () => window.clearTimeout(toastTimer.current), [])
+
+  const refreshOffers = useCallback(async () => {
+    try {
+      setOffers(await fetchOffers())
+      setLoadError(null)
+    } catch (error) {
+      setLoadError(error.message)
+    }
+  }, [])
+
+  const refreshLogs = useCallback(async () => {
+    try {
+      setLogs(await fetchLogs())
+      setLoadError(null)
+    } catch (error) {
+      setLoadError(error.message)
+    }
+  }, [])
+
+  const refreshMarket = useCallback(async () => {
+    try {
+      setCommodities(await fetchMarketPrices())
+      setLoadError(null)
+    } catch (error) {
+      setLoadError(error.message)
+    }
+  }, [])
+
+  const refreshDirectory = useCallback(async () => {
+    try {
+      const [nextFarmers, nextBuyers] = await Promise.all([
+        fetchFarmers(),
+        fetchBuyers(),
+      ])
+      setFarmers(nextFarmers)
+      setBuyers(nextBuyers)
+      setLoadError(null)
+    } catch (error) {
+      setLoadError(error.message)
+    }
+  }, [])
+
+  useEffect(() => {
+    void refreshOffers()
+    void refreshLogs()
+    void refreshMarket()
+    void refreshDirectory()
+
+    const offerLogTimer = window.setInterval(() => {
+      void refreshOffers()
+      void refreshLogs()
+    }, 5000)
+    const marketTimer = window.setInterval(() => void refreshMarket(), 45000)
+    const directoryTimer = window.setInterval(
+      () => void refreshDirectory(),
+      60000,
+    )
+
+    return () => {
+      window.clearInterval(offerLogTimer)
+      window.clearInterval(marketTimer)
+      window.clearInterval(directoryTimer)
+    }
+  }, [refreshOffers, refreshLogs, refreshMarket, refreshDirectory])
+
+  // Opens the newest pending offer once data lands, unless the user already chose one.
+  useEffect(() => {
+    if (userPickedOffer.current) return
+    const firstPending = offers.find(isPendingOffer)
+    if (firstPending) setSelectedOfferId(firstPending.id)
+  }, [offers])
+
+  const pendingCount = offers.filter(isPendingOffer).length
 
   function showToast(message, tone = 'success') {
     setToast({ message, tone })
-    window.clearTimeout(window.__tanilinkToast)
-    window.__tanilinkToast = window.setTimeout(() => setToast(null), 3500)
+    window.clearTimeout(toastTimer.current)
+    toastTimer.current = window.setTimeout(() => setToast(null), 3500)
   }
 
-  function pushLog(offerId, actor, action, type) {
-    setLogs((prev) => [
-      {
-        id: `L-${Date.now()}`,
-        time: nowTime(),
-        offerId,
-        actor,
-        action,
-        type,
-      },
-      ...prev,
-    ])
+  function handleSelectOffer(offerId) {
+    userPickedOffer.current = true
+    setSelectedOfferId(offerId)
+  }
+
+  async function runAndRefresh(action, successMessage) {
+    try {
+      await action()
+      await Promise.all([refreshOffers(), refreshLogs()])
+      showToast(successMessage)
+    } catch (error) {
+      showToast(error.message, 'warn')
+    }
   }
 
   function handleApprove(offerId) {
     const target = offers.find((o) => o.id === offerId)
-    if (!target || target.status === 'sent') return
-    setOffers((prev) =>
-      prev.map((o) => (o.id === offerId ? { ...o, status: 'sent' } : o)),
-    )
-    pushLog(
-      offerId,
-      'Pengurus',
-      `Menyetujui #${offerId} dan mengirim ke ${target.buyer} via ${target.channel}`,
-      'approved',
-    )
-    showToast(
-      `Penawaran #${offerId} disetujui dan dikirim ke ${target.buyer}.`,
+    if (target?.status === 'sent') return
+    return runAndRefresh(
+      () => approveOffer(offerId),
+      target
+        ? `Penawaran #${offerId} disetujui dan dikirim ke ${target.buyer}.`
+        : `Penawaran #${offerId} disetujui.`,
     )
   }
 
   function handleApproveAllCabai() {
-    const targets = offers.filter(
-      (o) => o.commodity === 'Cabai Rawit' && o.status !== 'sent',
+    return runAndRefresh(
+      () => bulkApprove(CABAI_RAWIT_ID),
+      'Rute Cabai Rawit disetujui dan dikirim.',
     )
-    if (!targets.length) return
-    setOffers((prev) =>
-      prev.map((o) =>
-        o.commodity === 'Cabai Rawit' && o.status !== 'rejected'
-          ? { ...o, status: 'sent' }
-          : o,
-      ),
-    )
-    targets.forEach((t) =>
-      pushLog(
-        t.id,
-        'Pengurus',
-        `Menyetujui rute #${t.id} ke ${t.buyer} (${t.volumeKg} kg)`,
-        'approved',
-      ),
-    )
-    showToast(`${targets.length} rute Cabai Rawit disetujui dan dikirim.`)
   }
 
   function handleReject(offerId, reason = 'Ditolak oleh pengurus koperasi') {
-    setOffers((prev) =>
-      prev.map((o) => (o.id === offerId ? { ...o, status: 'rejected' } : o)),
+    return runAndRefresh(
+      () => rejectOffer(offerId, reason),
+      `Penawaran #${offerId} ditolak dan dicatat ke log audit.`,
     )
-    pushLog(offerId, 'Pengurus', `Menolak #${offerId}: ${reason}`, 'warning')
-    showToast(`Penawaran #${offerId} ditolak dan dicatat ke log audit.`, 'warn')
   }
 
   function handleUpdateOffer(offerId, patch) {
-    setOffers((prev) =>
-      prev.map((o) => {
-        if (o.id !== offerId) return o
-        const updated = { ...o, ...patch }
-        updated.status =
-          updated.offerPrice < updated.marketRefPrice
-            ? 'gate_price_low'
-            : 'pending_approval'
-        return updated
-      }),
+    return runAndRefresh(
+      () => updateOffer(offerId, patch),
+      `Koreksi manual untuk #${offerId} tersimpan.`,
     )
-    pushLog(
-      offerId,
-      'Pengurus',
-      `Mengoreksi #${offerId}: ${formatRp(patch.offerPrice)}/kg, ${patch.volumeKg} kg`,
-      'plan',
-    )
-    showToast(`Koreksi manual untuk #${offerId} tersimpan.`)
   }
 
   function handleSimulatedRun(promptText) {
-    const newId = `TL-${207 + offers.length}`
-    const newOffer = {
-      id: newId,
-      commodityId: 'bawang_merah',
-      commodity: 'Bawang Merah',
-      buyerId: 'B-04',
-      buyer: 'Catering Sari Rasa (Simulasi)',
-      city: 'Depok',
-      channel: 'Email',
-      volumeKg: 100,
-      marketRefPrice: 34000,
-      offerPrice: 34800,
-      logisticsCost: 200000,
-      status: 'pending_approval',
-      gateLevel: 'standard',
-      createdAt: 'Baru saja',
-      deliveryDate: 'Minggu depan',
-      splitNote: `Dihasilkan dari instruksi simulasi: "${promptText}"`,
-      reasons: [
-        'Stok Bawang Merah mencukupi (240 kg tersedia pada data sintetis).',
-        'Harga Rp 34.800/kg berada +2.4% di atas acuan pasar.',
-      ],
-      messageDraft: `Halo Catering Sari Rasa,\n\nKoperasi Tani Makmur menawarkan 100 kg Bawang Merah Grade A dengan harga Rp 34.800/kg.\nTotal nilai: Rp 3.480.000.`,
-      trace: [
-        { id: 'nt1', tool: 'parse_instruction()', result: promptText, durationMs: 90, status: 'done' },
-        { id: 'nt2', tool: 'get_market_price("bawang_merah")', result: 'Rp 34.000/kg', durationMs: 110, status: 'done' },
-        { id: 'nt3', tool: 'calculate_offer(34800, 100)', result: 'Net petani Rp 3.280.000', durationMs: 55, status: 'done' },
-      ],
-      coords: { x: 390, y: 215 },
-    }
-    setOffers((prev) => [newOffer, ...prev])
-    pushLog(newId, 'Agen', `Membuat draf baru dari instruksi: "${promptText}"`, 'gate')
-    showToast(`Draf baru #${newId} masuk ke Antrean Approval.`)
+    return runAndRefresh(
+      () => startAgentRun(promptText),
+      'Agen mulai berjalan. Draf baru muncul di antrean setelah selesai.',
+    )
   }
 
   const navItems = [
@@ -228,7 +244,7 @@ export default function App() {
 
   return (
     <div className="flex min-h-screen flex-col bg-[#F7F6F2]">
-      <LiveTicker commodities={COMMODITIES} />
+      <LiveTicker commodities={commodities} />
 
       <div className="mx-auto flex w-full max-w-[1600px] flex-1">
         <aside
@@ -392,13 +408,30 @@ export default function App() {
             )}
           </header>
 
+          {loadError && (
+            <div
+              role="alert"
+              className="mb-4 flex items-start justify-between gap-3 rounded-md border border-[#9F1239]/40 bg-[#FFE4E6] px-4 py-3 text-xs text-[#881337]"
+            >
+              <span>Gagal memuat data dari server: {loadError}</span>
+              <button
+                type="button"
+                onClick={() => setLoadError(null)}
+                aria-label="Tutup peringatan"
+                className="shrink-0 font-semibold underline underline-offset-2"
+              >
+                Tutup
+              </button>
+            </div>
+          )}
+
           {activeTab === 'overview' && (
             <OverviewTable
               offers={offers}
               searchQuery={searchQuery}
               onClearSearch={() => setSearchQuery('')}
               selectedOfferId={selectedOfferId}
-              onSelectOffer={setSelectedOfferId}
+              onSelectOffer={handleSelectOffer}
               onApprove={handleApprove}
               onReject={handleReject}
               onOpenApprovalTab={() => setActiveTab('approval')}
@@ -434,8 +467,8 @@ export default function App() {
             />
           )}
 
-          {activeTab === 'farmers' && <FarmersView />}
-          {activeTab === 'buyers' && <BuyersView />}
+          {activeTab === 'farmers' && <FarmersView farmers={farmers} />}
+          {activeTab === 'buyers' && <BuyersView buyers={buyers} />}
           {activeTab === 'logs' && <LogsView logs={logs} />}
         </main>
       </div>

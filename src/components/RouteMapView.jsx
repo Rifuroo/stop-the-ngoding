@@ -1,6 +1,12 @@
 import { useState } from 'react'
 import { CheckCircle2, MapPin, Send, Navigation } from 'lucide-react'
-import { COOPERATIVE_ORIGIN, formatRp } from '../data/mockData'
+import { formatRp } from '../lib/format'
+
+const COOPERATIVE_ORIGIN = {
+  name: 'Gudang Koperasi (Bogor)',
+  city: 'Bogor',
+  coords: { x: 380, y: 365 },
+}
 
 export default function RouteMapView({ offers, onApproveAllCabai, onGoToApproval }) {
   const activeRoutes = offers.filter((o) => o.commodity === 'Cabai Rawit')

@@ -9,7 +9,7 @@ import {
   Clock,
   Check,
 } from 'lucide-react'
-import { formatRp, getPriceDiff } from '../data/mockData'
+import { formatRp, getPriceDiff } from '../lib/format'
 
 export default function ApprovalQueue({
   offers,

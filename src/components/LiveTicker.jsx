@@ -1,4 +1,4 @@
-import { formatRp } from '../data/mockData'
+import { formatRp } from '../lib/format'
 
 function MiniSparkline({ points, positive }) {
   const min = Math.min(...points)
