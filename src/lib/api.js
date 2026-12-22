@@ -42,7 +42,6 @@ export function apiSend(method, path, body) {
 
 export const fetchMarketPrices = () => apiGet('/market-prices')
 export const fetchOffers = () => apiGet('/offers')
-export const fetchOffer = (id) => apiGet(`/offers/${encodeURIComponent(id)}`)
 export const fetchFarmers = () => apiGet('/farmers')
 export const fetchBuyers = () => apiGet('/buyers')
 export const fetchLogs = (params = {}) => apiGet(`/logs?${new URLSearchParams(params)}`)

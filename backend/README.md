@@ -80,7 +80,7 @@ Frontend, from the repo root: `npm run dev` → <http://localhost:5173>. Vite pr
 cd backend && npm test
 ```
 
-79 tests, `node --test`, no test framework. `npm run typecheck` runs `tsc --noEmit`.
+82 tests, `node --test`, no test framework. `npm run typecheck` runs `tsc --noEmit`.
 
 **Test database guard.** Database tests import `test/useTestDatabase.ts` first. It sets
 `SUPABASE_DB_URL` to `TEST_SUPABASE_DB_URL` before `src/config.ts` is evaluated, so routes under
@@ -111,7 +111,7 @@ Expect the suite to take about two minutes; it rebuilds the schema per file.
 
 ## Verification (2026-12-22, observed)
 
-Suite: `npm test` → **79 tests, 79 pass, 0 fail** (127 s).
+Suite: `npm test` → **82 tests, 82 pass, 0 fail** (131 s).
 
 Live sequence against a backend on `PORT=3100` with the freshly seeded database:
 
@@ -169,3 +169,9 @@ not region-scoped; the audit-log query defeats its indexes; `/commodities` has n
 trace order returned by `GET /offers/:id` is not asserted in a test). Six moderate npm advisories
 sit in the `@google/adk` dependency tree and were not investigated. `scripts/migrate.sh` is not
 idempotent and expects a fresh `public` schema, and the demo reset above drops that schema.
+
+Fixed since the first review, now covered by tests: CORS PATCH preflight (`test/api/cors.test.ts`),
+approve consuming every reserved row plus its `approved` audit entry (`test/db/rpcOffers.test.ts`),
+trace results stored as short prose instead of clipped JSON (`test/agent/tools.test.ts`), Indonesian
+date formatting in the UI, `isPgError` no longer classifying a 5-character OS code like `EPERM`, and
+the frontend run poller surviving transient errors (fails only after 3 consecutive ones).

@@ -1,3 +1,5 @@
+import { formatDateId } from '../lib/format'
+
 export function FarmersView({ farmers }) {
   return (
     <section className="rounded-lg border border-stone-300 bg-white">
@@ -40,7 +42,7 @@ export function FarmersView({ farmers }) {
                 <td className="px-4 py-3 text-right font-mono font-semibold text-[#1C1917] tabular-nums">
                   {f.volumeKg} kg
                 </td>
-                <td className="px-4 py-3 text-[#292524]">{f.harvestDate}</td>
+                <td className="px-4 py-3 text-[#292524]">{formatDateId(f.harvestDate)}</td>
                 <td className="px-4 py-3">
                   <span className="rounded-sm bg-[#DCFCE7] px-2 py-0.5 font-medium text-[#14532D]">
                     {f.quality}

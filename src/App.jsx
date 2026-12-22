@@ -138,26 +138,35 @@ export default function App() {
   }, [offers])
 
   // One poll per run: 800 ms until it ends, then refetch offers and logs so new drafts appear.
+  // A single failed poll is usually a blip, so only 3 consecutive errors fail the run.
   const runId = agentRun?.runId
   const runEnded = !agentRun || agentRun.status === 'completed' || agentRun.status === 'failed'
+  const pollErrors = useRef(0)
   useEffect(() => {
     if (!runId || runEnded) return
     let cancelled = false
+    pollErrors.current = 0
     const timer = window.setInterval(async () => {
       try {
         const nextRun = await fetchAgentRun(runId)
         if (cancelled) return
+        pollErrors.current = 0
         setAgentRun(nextRun)
         if (nextRun.status === 'completed' || nextRun.status === 'failed') {
           void refreshOffers()
           void refreshLogs()
         }
       } catch (error) {
-        if (!cancelled) setAgentRun((previous) => ({ ...previous, status: 'failed', error: error.message }))
+        if (cancelled) return
+        pollErrors.current += 1
+        if (pollErrors.current >= 3) {
+          setAgentRun((previous) => ({ ...previous, status: 'failed', error: error.message }))
+        }
       }
     }, 800)
     return () => {
       cancelled = true
+      pollErrors.current = 0
       window.clearInterval(timer)
     }
   }, [runId, runEnded, refreshOffers, refreshLogs])

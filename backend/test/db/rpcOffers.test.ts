@@ -10,6 +10,21 @@ test('approve consumes reserved stock exactly once', async () => {
   assert.equal(first.rows[0].id, 'TL-204')
   const outbox = await testPool.query("select count(*)::int as n from outbox_messages where offer_id = 'TL-204'")
   assert.equal(outbox.rows[0].n, 1)
+  // Seed reserves 90 kg on L-CR-01 and 60 kg on L-CR-02; approve must consume every one of them.
+  const consumed = await testPool.query(
+    "select count(*)::int as n from stock_reservations where offer_id = 'TL-204' and status = 'consumed'",
+  )
+  assert.equal(consumed.rows[0].n, 2)
+  const stillReserved = await testPool.query(
+    "select count(*)::int as n from stock_reservations where offer_id = 'TL-204' and status = 'reserved'",
+  )
+  assert.equal(stillReserved.rows[0].n, 0)
+  const audit = await testPool.query(
+    `select actor, actor_type, type from audit_logs
+      where offer_id = 'TL-204' and type = 'approved' and actor = 'Pengurus'`,
+  )
+  assert.equal(audit.rows.length, 1)
+  assert.deepEqual(audit.rows[0], { actor: 'Pengurus', actor_type: 'human', type: 'approved' })
   await assert.rejects(
     testPool.query("select approve_offer('TL-204','Pengurus')"),
     (error: PgError) => error.code === 'PT409',

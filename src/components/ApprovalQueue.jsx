@@ -9,7 +9,7 @@ import {
   Clock,
   Check,
 } from 'lucide-react'
-import { formatRp, getPriceDiff } from '../lib/format'
+import { formatDateId, formatRp, getPriceDiff } from '../lib/format'
 
 export default function ApprovalQueue({
   offers,
@@ -209,7 +209,7 @@ export default function ApprovalQueue({
                   {activeOffer.buyer}: {activeOffer.commodity} {activeOffer.volumeKg} kg
                 </h2>
                 <p className="mt-0.5 text-xs text-[#57534E]">
-                  Jadwal kirim: {activeOffer.deliveryDate}. Tujuan: {activeOffer.city}. Kanal: {activeOffer.channel}.
+                  Jadwal kirim: {formatDateId(activeOffer.deliveryDate)}. Tujuan: {activeOffer.city}. Kanal: {activeOffer.channel}.
                 </p>
               </div>
               <span

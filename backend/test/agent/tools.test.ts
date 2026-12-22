@@ -5,6 +5,7 @@ import { resetTestDatabase, testPool } from '../helpers.ts'
 import {
   calculateOffer,
   checkPriceGuardrail,
+  draftOfferMessage,
   findMatchingBuyers,
   readFarmerStock,
   readMarketPrice,
@@ -87,4 +88,58 @@ test('tools write one trace row per call under the run id', async () => {
   )
   assert.match(rows.rows[0].tool, /^get_market_price\(/)
   assert.equal(rows.rows[0].status, 'done')
+})
+
+// The studio renders trace results verbatim, so a stored clipped JSON blob would show as broken data.
+function assertStoredResultIsReadable(result: string) {
+  assert.equal(typeof result, 'string')
+  assert.ok(result.length > 0)
+  assert.ok(result.length <= 400, `trace result too long (${result.length}): ${result}`)
+  // Prose passes through; anything that looks like JSON must still parse.
+  if (result.startsWith('{') || result.startsWith('[')) JSON.parse(result)
+}
+
+test('every tool stores a short readable trace result', async () => {
+  const run = await testPool.query<{ id: string }>("insert into agent_runs (prompt) values ('uji ringkas') returning id")
+  const runId = run.rows[0].id
+  await readMarketPrice({ commodityId: 'cabai_rawit' }, runId)
+  await readFarmerStock({ commodityId: 'cabai_rawit' }, runId)
+  await findMatchingBuyers({ commodityId: 'cabai_rawit', volumeKg: 300 }, runId)
+  await calculateOffer({ commodityId: 'cabai_rawit', buyerId: 'B-01', offerPrice: 49000, volumeKg: 10 }, runId)
+  await checkPriceGuardrail({ commodityId: 'cabai_rawit', offerPrice: 47000 }, runId)
+  await draftOfferMessage(
+    { commodityId: 'cabai_rawit', buyerId: 'B-01', offerPrice: 49000, volumeKg: 10 },
+    runId,
+  )
+  await submitOfferDrafts({
+    runId,
+    offers: [{ commodityId: 'cabai_rawit', buyerId: 'B-01', offerPrice: 49000, volumeKg: 10 }],
+  })
+
+  const rows = await testPool.query<{ tool: string; result: string }>(
+    'select tool, result from offer_trace_steps where run_id = $1 order by seq',
+    [runId],
+  )
+  assert.equal(rows.rows.length, 7)
+  for (const row of rows.rows) assertStoredResultIsReadable(row.result)
+})
+
+test('check_farmer_stock stores prose under 400 chars, not truncated JSON', async () => {
+  const run = await testPool.query<{ id: string }>("insert into agent_runs (prompt) values ('uji stok') returning id")
+  const runId = run.rows[0].id
+  await readFarmerStock({ commodityId: 'cabai_rawit' }, runId)
+  const row = await testPool.query<{ result: string }>(
+    "select result from offer_trace_steps where run_id = $1 and tool like 'check_farmer_stock(%'",
+    [runId],
+  )
+  const stored = row.rows[0].result
+  assert.ok(stored.length < 400, `stored result is ${stored.length} chars`)
+  let parsed: unknown = stored
+  try {
+    parsed = JSON.parse(stored)
+  } catch {
+    parsed = stored
+  }
+  assert.equal(typeof parsed, 'string')
+  assert.match(stored, /kg tersedia dari \d+ lot/)
 })

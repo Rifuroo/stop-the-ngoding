@@ -48,16 +48,13 @@ function NodeCard({ title, subtitle, status, highlight }) {
   )
 }
 
-// Trace results carry the tool's JSON payload as a string; a failed or truncated one just keeps the fallback.
+// Trace results are short prose written by the tool itself; a node without an entry has no data yet.
 function lastTraceResult(trace, toolPrefix) {
   const entry = [...trace].reverse().find((item) => item.tool.startsWith(toolPrefix))
-  if (!entry) return null
-  try {
-    return JSON.parse(entry.result)
-  } catch {
-    return null
-  }
+  return entry?.result ?? null
 }
+
+const NO_TRACE = 'Menunggu data run'
 
 export default function AgentGraphStudio({
   offers,
@@ -102,12 +99,10 @@ export default function AgentGraphStudio({
   const effectiveStep = isRunning ? derivedStep : (resetStep ?? derivedStep)
   const errorMessage = simError || agentRun?.error || ''
 
-  const marketTrace = lastTraceResult(trace, 'get_market_price')
-  const stockTrace = lastTraceResult(trace, 'check_farmer_stock')
-  const marketSubtitle = marketTrace?.summary || 'Rp 48.000/kg di Bogor (+4.2%)'
-  const stockSubtitle = stockTrace
-    ? `${stockTrace.availableKg} kg tersedia (${stockTrace.lots?.length ?? 0} anggota)`
-    : '320 kg tersedia (4 anggota)'
+  const marketSubtitle = lastTraceResult(trace, 'get_market_price') ?? NO_TRACE
+  const stockSubtitle = lastTraceResult(trace, 'check_farmer_stock') ?? NO_TRACE
+  const buyersSubtitle = lastTraceResult(trace, 'query_buyers') ?? NO_TRACE
+  const offerSubtitle = lastTraceResult(trace, 'calculate_offer') ?? NO_TRACE
 
   function runSimulation() {
     if (isRunning) return
@@ -296,7 +291,7 @@ export default function AgentGraphStudio({
               <div className="flex justify-center">
                 <NodeCard
                   title="query_buyers()"
-                  subtitle="2 pembeli cocok (split 150/150)"
+                  subtitle={buyersSubtitle}
                   status={nodeStatus(3)}
                 />
               </div>
@@ -321,7 +316,7 @@ export default function AgentGraphStudio({
 
             <NodeCard
               title="calculate_offer()"
-              subtitle="Net petani Rp 6.900.000 (+2.1%)"
+              subtitle={offerSubtitle}
               status={nodeStatus(4)}
             />
             <div className="h-5 w-0.5 bg-[#B45309]" aria-hidden="true" />

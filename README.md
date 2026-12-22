@@ -46,7 +46,7 @@ proxy target with `VITE_API_URL`, and the allowed browser origin with `CORS_ORIG
 ## Test
 
 ```bash
-cd backend && npm test       # 79 tests
+cd backend && npm test       # 82 tests
 ```
 
 Tests point `SUPABASE_DB_URL` at `TEST_SUPABASE_DB_URL` before the app config loads, and abort if it
@@ -55,7 +55,7 @@ is unset, so they never touch the demo database. Details in
 
 ## Verification
 
-Verified on 2026-12-22 against the real stack: 79/79 backend tests pass; health, offers, double
+Verified on 2026-12-22 against the real stack: 82/82 backend tests pass; health, offers, double
 approve (409), logs, bulk approve (`approvedCount: 2`), and a no-key agent run (ends `failed` with
 zero offers and zero outbox rows) all behave as documented; the browser run covered the offer
 table, drawer approve, stock view, audit log, and map bulk approve.
@@ -72,3 +72,6 @@ findings are deferred: delta uses the oldest sparkline point rather than the lit
 the market sparkline is not region-scoped; the audit-log query defeats its indexes; `/commodities`
 has no route test; trace order on `GET /offers/:id` is not asserted. Six moderate npm advisories
 come from the `@google/adk` tree and were not investigated. `scripts/migrate.sh` is not idempotent.
+The approve path's `reserved -> consumed` move and its audit row are asserted in
+`backend/test/db/rpcOffers.test.ts`; trace results are short prose (no JSON parsing in the UI), and
+the run poller only fails after three consecutive errors.

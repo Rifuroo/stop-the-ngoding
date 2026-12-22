@@ -16,3 +16,9 @@ test('isPgError rejects non-pg shapes', () => {
   assert.equal(isPgError(new Error('plain')), false)
   assert.equal(isPgError(null), false)
 })
+
+test('a 5-character OS error like EPERM is not a SQLSTATE', () => {
+  assert.equal(isPgError({ code: 'EPERM' }), false)
+  assert.equal(isPgError({ code: '23505' }), true)
+  assert.equal(isPgError({ code: 'PT422' }), true)
+})

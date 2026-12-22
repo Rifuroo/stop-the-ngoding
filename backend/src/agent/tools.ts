@@ -51,6 +51,54 @@ function traceLabel(name: string, args: Record<string, unknown>): string {
   return `${name}(${values.map((value) => JSON.stringify(value)).join(', ')})`
 }
 
+const numberId = new Intl.NumberFormat('id-ID')
+const rupiah = (value: number) => `Rp ${numberId.format(value)}`
+
+// The studio renders a trace result as-is, so each tool stores one short prose line. Slicing JSON
+// would store an invalid blob and the UI could not tell a real value from a truncated one.
+function summarizeTraceResult(name: string, args: Record<string, unknown>, value: unknown): string {
+  const summary = ((): string => {
+    switch (name) {
+      case 'get_market_price': {
+        const row = value as MarketPriceToolResult
+        return `${rupiah(row.price)}/kg (${row.delta > 0 ? '+' : ''}${row.delta}% 7 hari) di ${row.region}`
+      }
+      case 'check_farmer_stock': {
+        const row = value as FarmerStockToolResult
+        return `${row.availableKg} kg tersedia dari ${row.lots.length} lot`
+      }
+      case 'query_buyers': {
+        const row = value as MatchingBuyersToolResult
+        const matches = row.suggestedSplit.map((part) => `${part.buyerId} (maks ${part.maxOrderKg} kg)`)
+        const list = matches.length > 0 ? `: ${matches.join(', ')}` : ''
+        const leftover = row.unallocatedKg > 0 ? `; ${row.unallocatedKg} kg belum teralokasi` : ''
+        return `${row.buyers.length} pembeli cocok${list}${leftover}`
+      }
+      case 'calculate_offer': {
+        const row = value as CalculateOfferToolResult
+        return `Net petani ${rupiah(row.farmerNet)}; gate ${row.gateLevel}`
+      }
+      case 'policy_guardrail': {
+        const row = value as PriceGuardrailToolResult
+        const position = row.allowed ? 'sesuai acuan' : 'di bawah acuan'
+        return `${rupiah(row.offerPrice)}/kg ${position} ${rupiah(row.marketRefPrice)}/kg`
+      }
+      case 'draft_offer_message':
+        return `Draf pesan ${String(args.volumeKg)} kg untuk ${String(args.buyerId)} siap`
+      case 'submit_offer_drafts': {
+        const row = value as { offerIds: string[] }
+        return `${row.offerIds.length} draf dibuat: ${row.offerIds.join(', ')}`
+      }
+      default: {
+        const json = JSON.stringify(value) ?? ''
+        return json.length <= 280 ? json : 'Hasil terlalu besar untuk dicatat'
+      }
+    }
+  })()
+  // Clipping prose stays readable; clipping JSON does not.
+  return summary.length <= 300 ? summary : `${summary.slice(0, 297)}...`
+}
+
 async function withTrace<T>(
   runId: string | null | undefined,
   name: string,
@@ -60,7 +108,7 @@ async function withTrace<T>(
   const startedAt = performance.now()
   try {
     const value = await run()
-    await writeTrace(runId, traceLabel(name, args), JSON.stringify(value).slice(0, 500), Math.round(performance.now() - startedAt))
+    await writeTrace(runId, traceLabel(name, args), summarizeTraceResult(name, args, value), Math.round(performance.now() - startedAt))
     return value
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error)
