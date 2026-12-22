@@ -1,7 +1,8 @@
 -- RPC transactions from docs/backend-plan.md §3 "State machine offer" and §7 Fase 1.
 -- Errors use custom SQLSTATEs (PT404/PT409/PT422) so the API layer can map them to HTTP codes.
 
--- Latest market price for a commodity; its region is the seed region from docs/backend-plan.md §5.1.
+-- Latest market price for a commodity, regardless of region. Offers and drafts carry no region yet,
+-- so the seed keeps one region per commodity; add a region argument when they do.
 create or replace function public.current_ref_price(p_commodity_id text)
 returns integer
 language sql

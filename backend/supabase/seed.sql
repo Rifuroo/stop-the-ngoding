@@ -7,9 +7,9 @@ insert into public.commodities (id, name, unit) values
   ('tomat', 'Tomat', 'kg'),
   ('beras', 'Beras', 'kg');
 
--- Eight daily points per commodity (mock sparkline); newest point is the reference price.
+-- Eight daily points per commodity (mock sparkline); newest point is today and equals the reference price.
 insert into public.market_prices (commodity_id, region, price_per_kg, recorded_at)
-select p.commodity_id, p.region, p.price, now() - make_interval(days => 7 - p.seq)
+select p.commodity_id, p.region, p.price, now() - make_interval(days => 8 - p.seq)
 from (values
   ('cabai_rawit', 'Bogor', 1, 43200), ('cabai_rawit', 'Bogor', 2, 44100),
   ('cabai_rawit', 'Bogor', 3, 44900), ('cabai_rawit', 'Bogor', 4, 45600),
