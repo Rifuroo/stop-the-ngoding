@@ -90,6 +90,14 @@ export async function listOffers(): Promise<OfferResponse[]> {
   return rows.map((row) => serializeOffer(row, row.trace))
 }
 
+export async function listOffersByRun(runId: string): Promise<OfferResponse[]> {
+  const rows = await query<OfferDbRow>(
+    `${OFFER_SELECT} where offer.run_id = $1 order by offer.created_at asc, offer.id asc`,
+    [runId],
+  )
+  return rows.map((row) => serializeOffer(row, row.trace))
+}
+
 export async function getOffer(id: string): Promise<OfferDetailResponse> {
   const [offerRow] = await query<OfferDbRow>(`${OFFER_SELECT} where offer.id = $1`, [id])
   if (!offerRow) throw new AppError('NOT_FOUND', `Offer ${id} not found`)
