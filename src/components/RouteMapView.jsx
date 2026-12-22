@@ -63,7 +63,7 @@ export default function RouteMapView({ offers, onApproveAllCabai, onGoToApproval
               const midY = (origin.y + dest.y) / 2 - 12
               const pathD = `M ${origin.x} ${origin.y} Q ${midX} ${midY} ${dest.x} ${dest.y}`
               const isSelected = selectedId === route.id
-              const shortBuyer = route.buyer.replace(' (Simulasi)', '')
+              const shortBuyer = route.buyer
 
               return (
                 <g

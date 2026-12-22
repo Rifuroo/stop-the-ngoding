@@ -37,7 +37,7 @@ export default function LiveTicker({ commodities }) {
   return (
     <div
       className="w-full border-b border-stone-300 bg-[#EFECE5] px-4 py-2"
-      aria-label="Harga acuan komoditas simulasi"
+      aria-label="Harga acuan komoditas pasar"
     >
       <div className="mx-auto flex max-w-[1600px] items-center justify-between gap-4 overflow-x-auto">
         <div className="flex items-center gap-6 whitespace-nowrap">
@@ -65,7 +65,7 @@ export default function LiveTicker({ commodities }) {
           })}
         </div>
         <span className="hidden shrink-0 text-[11px] font-medium text-[#44403C] xl:inline">
-          Data sintetis untuk demo (perubahan 7 hari)
+          Perubahan 7 hari terakhir
         </span>
       </div>
     </div>

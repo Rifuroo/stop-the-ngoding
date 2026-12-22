@@ -117,14 +117,14 @@ export default function ApprovalQueue({
           Semua antrean persetujuan sudah selesai
         </h2>
         <p className="mx-auto mt-1 max-w-md text-sm text-[#57534E]">
-          Tidak ada draf penawaran yang tertahan saat ini. Anda dapat membuat draf baru dengan menjalankan simulasi agen.
+          Tidak ada draf penawaran yang tertahan saat ini. Anda dapat membuat draf baru dengan menjalankan agen.
         </p>
         <button
           type="button"
           onClick={onOpenGraphTab}
           className="tap-target mt-5 rounded-md bg-[#164E30] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#14532D]"
         >
-          Jalankan Simulasi Agen
+          Jalankan Agen
         </button>
       </section>
     )
@@ -242,7 +242,7 @@ export default function ApprovalQueue({
                     <span className="text-sm font-normal text-[#57534E]">/kg</span>
                   </p>
                   <p className="mt-1 text-xs text-[#57534E]">
-                    Referensi harga harian (data sintetis)
+                    Referensi harga pasar terbaru
                   </p>
                 </div>
 

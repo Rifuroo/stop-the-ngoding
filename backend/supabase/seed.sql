@@ -51,11 +51,11 @@ insert into public.harvest_lots (id, farmer_id, commodity_id, volume_kg, harvest
 insert into public.buyers
   (id, name, city, type, max_order_kg, channel, coords_x, coords_y, reliability, avg_price_vs_market_pct, logistics_cost_idr)
 values
-  ('B-01', 'Resto Sambal Nusantara (Simulasi)', 'Jakarta Selatan', 'Restoran', 180, 'WhatsApp', 265, 125, 98, 2.1, 450000),
-  ('B-02', 'Pasar Induk Kramat Jati (Simulasi)', 'Jakarta Timur', 'Pasar Grosir', 500, 'Telegram', 500, 112, 95, 0.0, 400000),
-  ('B-03', 'Hotel Purnama Bogor (Simulasi)', 'Bogor Tengah', 'Perhotelan', 250, 'Email', 350, 295, 92, -4.2, 180000),
-  ('B-04', 'Catering Sari Rasa (Simulasi)', 'Depok', 'Catering', 200, 'Email', 390, 215, 96, 1.5, 220000),
-  ('B-05', 'Koperasi Mitra Sejahtera (Simulasi)', 'Jakarta Barat', 'Koperasi Mitra', 1000, 'Email', 185, 165, 99, 0.0, 650000);
+  ('B-01', 'Resto Sambal Nusantara', 'Jakarta Selatan', 'Restoran', 180, 'WhatsApp', 265, 125, 98, 2.1, 450000),
+  ('B-02', 'Pasar Induk Kramat Jati', 'Jakarta Timur', 'Pasar Grosir', 500, 'Telegram', 500, 112, 95, 0.0, 400000),
+  ('B-03', 'Hotel Purnama Bogor', 'Bogor Tengah', 'Perhotelan', 250, 'Email', 350, 295, 92, -4.2, 180000),
+  ('B-04', 'Catering Sari Rasa', 'Depok', 'Catering', 200, 'Email', 390, 215, 96, 1.5, 220000),
+  ('B-05', 'Koperasi Mitra Sejahtera', 'Jakarta Barat', 'Koperasi Mitra', 1000, 'Email', 185, 165, 99, 0.0, 650000);
 
 insert into public.buyer_commodities (buyer_id, commodity_id) values
   ('B-01', 'cabai_rawit'), ('B-01', 'bawang_merah'),
@@ -87,7 +87,7 @@ Mohon balas pesan ini jika penawaran dapat dikunci. Terima kasih.$draft$,
   ('TL-205', 'cabai_rawit', 'B-02', 150, 48000, 48000, 400000,
    'pending_approval', 'standard', '2026-12-28',
    'Bagian kedua dari pembagian 300 kg Cabai Rawit untuk menyerap sisa 150 kg dengan biaya kirim konsolidasi.',
-   '["Menyerap sisa 150 kg dari total instruksi panen 300 kg.", "Pembeli memiliki catatan pembayaran tepat waktu 95% (data simulasi).", "Harga sesuai acuan pasar (Rp 48.000/kg) dengan estimasi ongkir Rp 400.000."]'::jsonb,
+   '["Menyerap sisa 150 kg dari total instruksi panen 300 kg.", "Pembeli memiliki catatan pembayaran tepat waktu 95%.", "Harga sesuai acuan pasar (Rp 48.000/kg) dengan estimasi ongkir Rp 400.000."]'::jsonb,
    $draft$Selamat pagi Pengelola Lapak Grosir Pasar Induk Kramat Jati,
 
 Koperasi Tani Makmur menawarkan 150 kg Cabai Rawit Grade A untuk jadwal kirim Senin, 28 Des 2026.
@@ -115,14 +115,14 @@ Menunggu konfirmasi PO dari tim Hotel Purnama.$draft$,
   ('TL-203', 'bawang_merah', 'B-04', 120, 34000, 34500, 220000,
    'sent', 'standard', '2026-12-27',
    'Pengurus telah menyetujui penawaran ini dan sistem telah mengirimkannya melalui Email.',
-   '["Harga +1.5% di atas harga acuan pasar.", "Pembeli rutin dengan catatan pembayaran 96% (data simulasi)."]'::jsonb,
-   $draft$Penawaran 120 kg Bawang Merah Grade A @ Rp 34.500/kg telah dikirim ke alamat email pembeli (simulasi).$draft$,
+   '["Harga +1.5% di atas harga acuan pasar.", "Pembeli rutin dengan catatan pembayaran 96%."]'::jsonb,
+   $draft$Penawaran 120 kg Bawang Merah Grade A @ Rp 34.500/kg telah dikirim ke alamat email pembeli.$draft$,
    now() - interval '2 hours', now() - interval '2 hours', 'Pengurus', now() - interval '2 hours'),
   ('TL-202', 'beras', 'B-05', 500, 14500, 14500, 650000,
    'sent', 'standard', '2026-12-25',
    'Kontrak besar terkirim setelah pengurus koperasi menekan Approve.',
    '["Volume 500 kg sesuai kapasitas gudang pembeli.", "Stok tersedia 1.250 kg pada anggota kelompok tani."]'::jsonb,
-   $draft$Penawaran 500 kg Beras Premium @ Rp 14.500/kg telah dikirim ke Koperasi Mitra Sejahtera (simulasi).$draft$,
+   $draft$Penawaran 500 kg Beras Premium @ Rp 14.500/kg telah dikirim ke Koperasi Mitra Sejahtera.$draft$,
    now() - interval '1 day', now() - interval '1 day', 'Pengurus', now() - interval '1 day');
 
 -- Allocation is FIFO over harvest_date, id. Leaves cabai 20 kg, bawang 120, tomat 210, beras 750 available.

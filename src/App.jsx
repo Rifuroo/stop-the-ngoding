@@ -273,15 +273,15 @@ export default function App() {
     },
     map: {
       title: 'Peta Rute Pengiriman',
-      subtitle: 'Visualisasi pembagian volume 300 kg Cabai Rawit ke dua pembeli di Jabodetabek.',
+      subtitle: 'Visualisasi pembagian volume Cabai Rawit ke pembeli di Jabodetabek.',
     },
     farmers: {
       title: 'Stok Siap Panen Anggota',
-      subtitle: 'Inventaris sintetis untuk simulasi pemeriksaan stok panen koperasi.',
+      subtitle: 'Stok tersedia per anggota setelah dikurangi reservasi penawaran aktif.',
     },
     buyers: {
       title: 'Direktori Pembeli Mitra',
-      subtitle: 'Daftar pembeli simulasi beserta batas order mingguan dan kanal komunikasi.',
+      subtitle: 'Daftar pembeli mitra beserta batas order mingguan dan kanal komunikasi.',
     },
     logs: {
       title: 'Log Eksekusi dan Audit',
@@ -350,10 +350,10 @@ export default function App() {
               </div>
               <div className="min-w-0">
                 <p className="truncate text-xs font-semibold text-[#1C1917]">
-                  Koperasi Contoh
+                  Koperasi Tani Makmur
                 </p>
                 <p className="truncate text-[11px] text-[#57534E]">
-                  Bogor (Data Simulasi)
+                  Bogor
                 </p>
               </div>
             </div>

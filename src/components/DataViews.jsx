@@ -8,7 +8,7 @@ export function FarmersView({ farmers }) {
           Stok Siap Panen Anggota
         </h2>
         <p className="mt-0.5 text-xs text-[#57534E]">
-          Data sintetis 4 komoditas yang dibaca oleh{' '}
+          Stok tersedia dihitung dari lot panen dikurangi reservasi{' '}
           <code className="font-mono text-[#14532D]">check_farmer_stock()</code>.
         </p>
       </div>
@@ -144,7 +144,7 @@ export function LogsView({ logs }) {
       </div>
       {logs.length === 0 ? (
         <p className="px-5 py-10 text-center text-xs text-[#57534E]">
-          Belum ada catatan aktivitas. Jalankan simulasi agen atau tinjau penawaran untuk mulai mencatat.
+          Belum ada catatan aktivitas. Jalankan agen atau tinjau penawaran untuk mulai mencatat.
         </p>
       ) : (
         <ol className="divide-y divide-stone-200">
