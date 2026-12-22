@@ -3,6 +3,10 @@ import cors from '@fastify/cors'
 import { config } from './config.ts'
 import { AppError } from './errors.ts'
 import { healthRoutes } from './routes/health.ts'
+import { marketRoutes } from './routes/market.ts'
+import { offerRoutes } from './routes/offers.ts'
+import { directoryRoutes } from './routes/directory.ts'
+import { logRoutes } from './routes/logs.ts'
 
 export function buildServer(): FastifyInstance {
   const server = Fastify({ logger: { level: 'warn' } })
@@ -24,6 +28,10 @@ export function buildServer(): FastifyInstance {
   })
 
   server.register(healthRoutes, { prefix: '/api' })
+  server.register(marketRoutes, { prefix: '/api' })
+  server.register(offerRoutes, { prefix: '/api' })
+  server.register(directoryRoutes, { prefix: '/api' })
+  server.register(logRoutes, { prefix: '/api' })
 
   return server
 }
