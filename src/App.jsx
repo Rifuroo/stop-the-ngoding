@@ -21,6 +21,7 @@ import { FarmersView, BuyersView, LogsView } from './components/DataViews'
 import {
   approveOffer,
   bulkApprove,
+  fetchAgentRun,
   fetchBuyers,
   fetchFarmers,
   fetchLogs,
@@ -48,6 +49,7 @@ export default function App() {
   const [selectedOfferId, setSelectedOfferId] = useState(null)
   const [toast, setToast] = useState(null)
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
+  const [agentRun, setAgentRun] = useState(null)
 
   const userPickedOffer = useRef(false)
   const toastTimer = useRef(null)
@@ -128,12 +130,37 @@ export default function App() {
     }
   }, [refreshOffers, refreshLogs, refreshMarket, refreshDirectory])
 
-  // Opens the newest pending offer once data lands, unless the user already chose one.
+  // Open the newest pending offer once data lands, unless the user already chose one.
   useEffect(() => {
     if (userPickedOffer.current) return
     const firstPending = offers.find(isPendingOffer)
     if (firstPending) setSelectedOfferId(firstPending.id)
   }, [offers])
+
+  // One poll per run: 800 ms until it ends, then refetch offers and logs so new drafts appear.
+  const runId = agentRun?.runId
+  const runEnded = !agentRun || agentRun.status === 'completed' || agentRun.status === 'failed'
+  useEffect(() => {
+    if (!runId || runEnded) return
+    let cancelled = false
+    const timer = window.setInterval(async () => {
+      try {
+        const nextRun = await fetchAgentRun(runId)
+        if (cancelled) return
+        setAgentRun(nextRun)
+        if (nextRun.status === 'completed' || nextRun.status === 'failed') {
+          void refreshOffers()
+          void refreshLogs()
+        }
+      } catch (error) {
+        if (!cancelled) setAgentRun((previous) => ({ ...previous, status: 'failed', error: error.message }))
+      }
+    }, 800)
+    return () => {
+      cancelled = true
+      window.clearInterval(timer)
+    }
+  }, [runId, runEnded, refreshOffers, refreshLogs])
 
   const pendingCount = offers.filter(isPendingOffer).length
 
@@ -170,10 +197,20 @@ export default function App() {
   }
 
   function handleApproveAllCabai() {
-    return runAndRefresh(
-      () => bulkApprove(CABAI_RAWIT_ID),
-      'Rute Cabai Rawit disetujui dan dikirim.',
-    )
+    return (async () => {
+      try {
+        const { approvedCount } = await bulkApprove(CABAI_RAWIT_ID)
+        await Promise.all([refreshOffers(), refreshLogs()])
+        showToast(
+          approvedCount > 0
+            ? `${approvedCount} rute Cabai Rawit disetujui dan dikirim.`
+            : 'Tidak ada rute yang menunggu persetujuan',
+          approvedCount > 0 ? 'success' : 'warn',
+        )
+      } catch (error) {
+        showToast(error.message, 'warn')
+      }
+    })()
   }
 
   function handleReject(offerId, reason = 'Ditolak oleh pengurus koperasi') {
@@ -190,11 +227,14 @@ export default function App() {
     )
   }
 
-  function handleSimulatedRun(promptText) {
-    return runAndRefresh(
-      () => startAgentRun(promptText),
-      'Agen mulai berjalan. Draf baru muncul di antrean setelah selesai.',
-    )
+  async function handleStartAgentRun(promptText) {
+    try {
+      const { runId: newRunId } = await startAgentRun(promptText)
+      setAgentRun({ runId: newRunId, status: 'queued', error: null, trace: [], offers: [] })
+      showToast('Agen mulai berjalan. Draf baru muncul di antrean setelah selesai.')
+    } catch (error) {
+      setAgentRun({ runId: null, status: 'failed', error: error.message, trace: [], offers: [] })
+    }
   }
 
   const navItems = [
@@ -452,10 +492,11 @@ export default function App() {
           {activeTab === 'graph' && (
             <AgentGraphStudio
               offers={offers}
+              agentRun={agentRun}
+              onStartAgentRun={handleStartAgentRun}
               onApprove={handleApprove}
               onReject={handleReject}
               onGoToApproval={() => setActiveTab('approval')}
-              onCreateSimulatedRun={handleSimulatedRun}
             />
           )}
 
