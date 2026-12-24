@@ -64,7 +64,6 @@ export default function RouteMapView({ offers, origin, onApproveAllCabai, onGoTo
   // Road geometry survives offer polling; a null entry marks a failed lookup so it is not retried until unmount.
   const routePathsRef = useRef(new Map())
   const routeRequestsRef = useRef(new Map())
-  const redrawTokenRef = useRef(0)
   const [roadPathVersion, setRoadPathVersion] = useState(0)
   const hasRoadPaths = useMemo(
     () => [...routePathsRef.current.values()].some(Boolean),
@@ -152,7 +151,6 @@ export default function RouteMapView({ offers, origin, onApproveAllCabai, onGoTo
     const mappedRoutes = activeRoutes
       .map((route) => ({ route, point: validPoint(route.coords) }))
       .filter(({ point }) => point !== null)
-    const redrawToken = ++redrawTokenRef.current
 
     if (originLatLng) {
       const marker = L.circleMarker(originLatLng, {
@@ -192,11 +190,12 @@ export default function RouteMapView({ offers, origin, onApproveAllCabai, onGoTo
           const request = new AbortController()
           routeRequestsRef.current.set(key, request)
           void fetchRoadRoute(originLatLng, point, { signal: request.signal }).then((path) => {
-            if (routeRequestsRef.current.get(key) !== request) return
+            // The map effect cleanup clears this map on unmount, so a stale response is dropped here.
+            if (routeRequestsRef.current.get(key) !== request || !mapRef.current) return
             routeRequestsRef.current.delete(key)
             // Remember failures too, so polling does not hammer OSRM for an unreachable pair.
             routePathsRef.current.set(key, path)
-            if (path && redrawTokenRef.current === redrawToken) setRoadPathVersion((v) => v + 1)
+            if (path) setRoadPathVersion((v) => v + 1)
           })
         }
       }
@@ -239,13 +238,6 @@ export default function RouteMapView({ offers, origin, onApproveAllCabai, onGoTo
       }
     }
   }, [routeSignature, selectedId, roadPathVersion])
-
-  useEffect(
-    () => () => {
-      redrawTokenRef.current += 1
-    },
-    [],
-  )
 
   return (
     <div className="space-y-4">
