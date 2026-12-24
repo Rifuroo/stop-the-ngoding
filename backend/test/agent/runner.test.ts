@@ -69,8 +69,8 @@ test('an ADK error event fails the run instead of completing it', async () => {
 test('concurrent tool calls get distinct trace seq', async () => {
   const runId = await createRun('uji paralel')
   await Promise.all([
-    readMarketPrice({ commodityId: 'cabai_rawit' }, runId),
-    readFarmerStock({ commodityId: 'cabai_rawit' }, runId),
+    readMarketPrice({ commodityId: 'cabai_rawit_merah' }, runId),
+    readFarmerStock({ commodityId: 'cabai_rawit_merah' }, runId),
   ])
 
   const rows = await testPool.query<{ seq: number }>(
@@ -101,7 +101,7 @@ test('the trace index rejects a duplicate seq inside one run', async () => {
 test('parallel trace writes all land with distinct seq', async () => {
   const runId = await createRun('uji paralel delapan')
   const results = await Promise.allSettled(
-    Array.from({ length: 8 }, () => readMarketPrice({ commodityId: 'cabai_rawit' }, runId)),
+    Array.from({ length: 8 }, () => readMarketPrice({ commodityId: 'cabai_rawit_merah' }, runId)),
   )
   const rejected = results.filter((result) => result.status === 'rejected')
   assert.equal(rejected.length, 0, String(rejected[0]?.status === 'rejected' ? rejected[0].reason : ''))

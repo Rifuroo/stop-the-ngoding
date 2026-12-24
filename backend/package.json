@@ -8,7 +8,9 @@
     "start": "node --env-file-if-exists=../.env --env-file-if-exists=.env src/start.ts",
     "test": "node --test --env-file-if-exists=../.env --env-file-if-exists=.env test/",
     "typecheck": "tsc --noEmit",
-    "db:migrate": "bash scripts/migrate.sh"
+    "db:migrate": "bash scripts/migrate.sh",
+    "scrape:prices": "node --env-file-if-exists=../.env --env-file-if-exists=.env scripts/scrape-pihps.ts",
+    "split:cabai": "node --env-file-if-exists=../.env --env-file-if-exists=.env scripts/split-cabai-rawit.ts"
   },
   "dependencies": {
     "@fastify/cors": "^11.4.3",

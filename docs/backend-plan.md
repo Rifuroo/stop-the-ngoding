@@ -14,7 +14,7 @@ Target: backend untuk frontend `src/` TaniLink (sistem penawaran panen koperasi 
 | Agen | Google ADK JS (`@google/adk`, versi 2.7.0 terlihat di npm saat perencanaan) |
 | LLM | Gemini API key, model flash (bisa diatur lewat env) |
 | Pengiriman pesan | Simulasi outbox di database. Tidak ada pengiriman WhatsApp/Telegram/Email asli. |
-| Harga pasar | Tabel seed `market_prices` berisi histori harga. Scraping web ditunda. |
+| Harga pasar | Histori harga acuan dari import PIHPS Bank Indonesia nasional (`Semua Provinsi`) ke tabel `market_prices`. Import manual, belum ada scheduler. |
 | Stok | Reservasi stok transaksional per lot panen. Approve mengonsumsi reservasi, reject melepas reservasi. |
 | Update frontend | REST + polling ringan. Realtime ditunda. |
 | Deploy | Lokal dulu. Serverless ditunda dan direncanakan sebagai fase terpisah. |
@@ -120,7 +120,7 @@ Semua tabel di schema `public`, dengan `created_at timestamptz default now()`.
 
 **commodities**
 
-- `id text primary key` (contoh `cabai_rawit`)
+- `id text primary key` (contoh `cabai_rawit_merah`)
 - `name text not null`
 - `unit text not null default 'kg'`
 
@@ -333,12 +333,19 @@ Kebutuhan backend:
 
 Aturan:
 
-- Harga yang ditampilkan adalah region utama tiap komoditas sesuai seed. Model region disiapkan untuk harga per wilayah.
+- Harga yang ditampilkan adalah region utama tiap komoditas. Seed lokal memakai region Bogor; setelah import PIHPS semua komoditas hasil import memakai `region = 'Nasional'`. Model region disiapkan untuk harga per wilayah.
 - Jika histori kosong, delta = 0 dan sparkline berisi harga terbaru saja.
+
+Catatan (PIHPS):
+
+- Harga acuan berasal dari PIHPS Bank Indonesia, baris nasional (`Semua Provinsi`), bukan harga pasar Bogor. Import dijalankan manual lewat `backend/scripts/scrape-pihps.ts`; 21 komoditas disimpan dengan `region='Nasional'` dan `source='pihps'`.
+- Jalankan `npm run scrape:prices -- --days 8` di folder `backend/` (opsinya `--days N` dan `--end YYYY-MM-DD`). Tidak ada scheduler; import ulang aman karena upsert per `(komoditas, tanggal)`.
+- Pisah `cabai_rawit` menjadi `cabai_rawit_merah` / `cabai_rawit_hijau` lewat `npm run split:cabai` (idempoten; tidak melakukan apa-apa bila `cabai_rawit` sudah tidak ada).
+- Label kanan ticker menyebut sumber dan jendelanya ("Harga nasional PIHPS · perubahan N hari terakhir"), dengan N diambil dari jumlah titik sparkline karena PIHPS hanya melaporkan hari kerja.
 
 Kriteria selesai:
 
-- Ticker menampilkan 4 komoditas dari API, bukan `COMMODITIES` mock.
+- Ticker menampilkan seluruh komoditas dari API (21 komoditas setelah import PIHPS), bukan `COMMODITIES` mock.
 - Polling 30-60 detik; tidak ada error saat API belum siap (tampilkan state kosong/error).
 
 ### 5.2 Ringkasan penawaran (`OverviewTable`)
@@ -633,7 +640,7 @@ Ditunda (rencana opsional):
 - **Auth dan role**: tambahkan Supabase Auth atau JWT; ganti `approved_by`/`actor` dari label `Pengurus` menjadi user id; endpoint mutasi wajib terautentikasi; review RLS.
 - **Serverless deploy**: rekomendasi Cloud Run (container Fastify, scale-to-zero). Fastify + ADK butuh proses Node yang hidup; Supabase Edge Functions (Deno) tidak cocok. Run agen background in-process perlu antrean durable atau pola request-scoped sebelum multi-instance.
 - **Pengiriman asli**: adapter WhatsApp Cloud API, Telegram Bot API, Email (Resend/SMTP) menggantikan outbox simulasi.
-- **Scraping harga pasar**: job terjadwal menulis baris baru ke `market_prices` dengan `source='scrape'`; harga acuan dan histori tetap kompatibel.
+- **Scraping harga pasar**: job terjadwal menulis baris baru ke `market_prices` dengan `source='pihps'`. Saat ini import masih manual (`npm run scrape:prices -- --days 8` di `backend/`, ambil baris nasional PIHPS `Semua Provinsi` lewat `backend/scripts/scrape-pihps.ts`); penjadwalan tetap ditunda. Harga acuan dan histori tetap kompatibel.
 - **Realtime**: ganti polling dengan Supabase Realtime jika diperlukan.
 - **Multi koperasi**: tambahkan `cooperative_id` di tabel terkait bila perlu.
 

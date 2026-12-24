@@ -238,7 +238,7 @@ export default function ApprovalQueue({
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div className="rounded-md border border-stone-300 bg-[#FAF9F6] p-4">
                   <span className="text-xs text-[#57534E]">
-                    Harga Acuan Pasar ({activeOffer.city === 'Bogor Tengah' ? 'Bogor' : 'Jabodetabek'})
+                    Harga Acuan Pasar (Nasional)
                   </span>
                   <p className="mt-1 font-mono text-2xl font-semibold text-[#292524] tabular-nums">
                     {formatRp(activeOffer.marketRefPrice)}

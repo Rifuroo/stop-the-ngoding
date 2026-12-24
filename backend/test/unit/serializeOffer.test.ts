@@ -4,8 +4,8 @@ import { serializeOffer, type OfferRow, type TraceStepRow } from '../../src/lib/
 
 const offerRow: OfferRow = {
   id: 'TL-204',
-  commodity_id: 'cabai_rawit',
-  commodity_name: 'Cabai Rawit',
+  commodity_id: 'cabai_rawit_merah',
+  commodity_name: 'Cabai Rawit Merah',
   buyer_id: 'B-01',
   buyer_name: 'Resto Sambal Nusantara',
   buyer_city: 'Jakarta Selatan',
@@ -26,16 +26,16 @@ const offerRow: OfferRow = {
 }
 
 const traceRows: TraceStepRow[] = [
-  { id: 1, tool: 'get_market_price("cabai_rawit", "Bogor")', result: 'Rp 48.000/kg', duration_ms: 142, status: 'done' },
-  { id: 2, tool: 'check_farmer_stock("cabai_rawit")', result: '320 kg tersedia', duration_ms: 115, status: 'done' },
+  { id: 1, tool: 'get_market_price("cabai_rawit_merah", "Bogor")', result: 'Rp 48.000/kg', duration_ms: 142, status: 'done' },
+  { id: 2, tool: 'check_farmer_stock("cabai_rawit_merah")', result: '320 kg tersedia', duration_ms: 115, status: 'done' },
 ]
 
 test('serializeOffer maps joined columns to the camelCase response shape', () => {
   const result = serializeOffer(offerRow, traceRows)
 
   assert.equal(result.id, 'TL-204')
-  assert.equal(result.commodityId, 'cabai_rawit')
-  assert.equal(result.commodity, 'Cabai Rawit')
+  assert.equal(result.commodityId, 'cabai_rawit_merah')
+  assert.equal(result.commodity, 'Cabai Rawit Merah')
   assert.equal(result.buyerId, 'B-01')
   assert.equal(result.buyer, 'Resto Sambal Nusantara')
   assert.equal(result.city, 'Jakarta Selatan')
@@ -59,7 +59,7 @@ test('serializeOffer maps trace steps to camelCase with numeric durationMs', () 
   const result = serializeOffer(offerRow, traceRows)
 
   assert.equal(result.trace.length, 2)
-  assert.equal(result.trace[0]?.tool, 'get_market_price("cabai_rawit", "Bogor")')
+  assert.equal(result.trace[0]?.tool, 'get_market_price("cabai_rawit_merah", "Bogor")')
   assert.equal(typeof result.trace[0]?.durationMs, 'number')
   assert.equal(result.trace[0]?.durationMs, 142)
   assert.equal(result.trace[0]?.status, 'done')

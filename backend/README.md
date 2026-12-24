@@ -44,7 +44,8 @@ bash backend/scripts/migrate.sh '<url>'    # explicit URL wins over both
 ```
 
 The script applies `supabase/migrations/0001_schema.sql`, `0002_functions.sql`,
-`0003_trace_seq_unique.sql`, `0004_buyer_coordinates.sql`, then `supabase/seed.sql`.
+`0003_trace_seq_unique.sql`, `0004_buyer_coordinates.sql`, `0005_commodity_sort_order.sql`,
+`0006_market_price_unique.sql`, then `supabase/seed.sql`.
 
 `scripts/migrate.sh` is **not idempotent**: the seed uses plain inserts, so a second run collides
 with the rows already there. It expects a fresh `public` schema. To reset the demo data:
@@ -57,6 +58,8 @@ psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 \
   -f supabase/migrations/0002_functions.sql \
   -f supabase/migrations/0003_trace_seq_unique.sql \
   -f supabase/migrations/0004_buyer_coordinates.sql \
+  -f supabase/migrations/0005_commodity_sort_order.sql \
+  -f supabase/migrations/0006_market_price_unique.sql \
   -f supabase/seed.sql
 ```
 
@@ -135,7 +138,7 @@ Live sequence against a backend on `PORT=3100` with the freshly seeded database:
 | `GET /api/logs?limit=5` | `200`, newest row `Menyetujui #TL-204 dan mengirim draf via WhatsApp` |
 | `GET /api/offers/NOPE` | `404 {"code":"NOT_FOUND"}` |
 | `POST /api/agent/runs` (no key) | `202`, then `GET` shows `failed` / `GEMINI_API_KEY tidak diset`, `trace: []`, `offers: []` |
-| `POST /api/offers/bulk-approve` `{commodityId:"cabai_rawit"}` | `200 {"approvedCount":2,"offerIds":["TL-204","TL-205"]}` |
+| `POST /api/offers/bulk-approve` `{commodityId:"cabai_rawit_merah"}` | `200 {"approvedCount":2,"offerIds":["TL-204","TL-205"]}` |
 
 Database after the TL-204 approval:
 

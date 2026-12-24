@@ -16,7 +16,7 @@ after(async () => {
   await server.close()
 })
 
-// Seed offers (reset per group): TL-204/TL-205 cabai_rawit pending, TL-206 tomat gate_price_low, TL-202/203 sent.
+// Seed offers (reset per group): TL-204/TL-205 cabai_rawit_merah pending, TL-206 tomat gate_price_low, TL-202/203 sent.
 // This group mutates TL-204..TL-206 once each, so each offer is used for one mutation only.
 test('patch rejects unknown fields and out-of-range values', async () => {
   const unknown = await server.inject({ method: 'PATCH', url: '/api/offers/TL-204', payload: { status: 'sent' } })
@@ -126,7 +126,7 @@ test('bulk approve sends every pending offer of the commodity and writes one out
   const response = await server.inject({
     method: 'POST',
     url: '/api/offers/bulk-approve',
-    payload: { commodityId: 'cabai_rawit' },
+    payload: { commodityId: 'cabai_rawit_merah' },
   })
   assert.equal(response.statusCode, 200)
   const body = response.json<{ approvedCount: number; offerIds: string[] }>()

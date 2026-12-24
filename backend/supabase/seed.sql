@@ -2,7 +2,7 @@
 -- Values for offers TL-202..TL-206, buyers, farmers and prices are copied verbatim from the mock.
 
 insert into public.commodities (id, name, unit) values
-  ('cabai_rawit', 'Cabai Rawit', 'kg'),
+  ('cabai_rawit_merah', 'Cabai Rawit Merah', 'kg'),
   ('bawang_merah', 'Bawang Merah', 'kg'),
   ('tomat', 'Tomat', 'kg'),
   ('beras', 'Beras', 'kg');
@@ -11,10 +11,10 @@ insert into public.commodities (id, name, unit) values
 insert into public.market_prices (commodity_id, region, price_per_kg, recorded_at)
 select p.commodity_id, p.region, p.price, now() - make_interval(days => 8 - p.seq)
 from (values
-  ('cabai_rawit', 'Bogor', 1, 43200), ('cabai_rawit', 'Bogor', 2, 44100),
-  ('cabai_rawit', 'Bogor', 3, 44900), ('cabai_rawit', 'Bogor', 4, 45600),
-  ('cabai_rawit', 'Bogor', 5, 46300), ('cabai_rawit', 'Bogor', 6, 46100),
-  ('cabai_rawit', 'Bogor', 7, 47200), ('cabai_rawit', 'Bogor', 8, 48000),
+  ('cabai_rawit_merah', 'Bogor', 1, 43200), ('cabai_rawit_merah', 'Bogor', 2, 44100),
+  ('cabai_rawit_merah', 'Bogor', 3, 44900), ('cabai_rawit_merah', 'Bogor', 4, 45600),
+  ('cabai_rawit_merah', 'Bogor', 5, 46300), ('cabai_rawit_merah', 'Bogor', 6, 46100),
+  ('cabai_rawit_merah', 'Bogor', 7, 47200), ('cabai_rawit_merah', 'Bogor', 8, 48000),
   ('bawang_merah', 'Brebes / Bogor', 1, 32600), ('bawang_merah', 'Brebes / Bogor', 2, 32900),
   ('bawang_merah', 'Brebes / Bogor', 3, 33100), ('bawang_merah', 'Brebes / Bogor', 4, 33500),
   ('bawang_merah', 'Brebes / Bogor', 5, 33400), ('bawang_merah', 'Brebes / Bogor', 6, 33700),
@@ -40,10 +40,10 @@ insert into public.farmers (id, name, village) values
 
 -- "Siap kirim" (F-07) has no fixed harvest date, so harvest_date stays null.
 insert into public.harvest_lots (id, farmer_id, commodity_id, volume_kg, harvest_date, quality) values
-  ('L-CR-01', 'F-01', 'cabai_rawit', 90, '2026-12-24', 'Grade A'),
-  ('L-CR-02', 'F-02', 'cabai_rawit', 85, '2026-12-25', 'Grade A'),
-  ('L-CR-03', 'F-03', 'cabai_rawit', 75, '2026-12-25', 'Grade A'),
-  ('L-CR-04', 'F-04', 'cabai_rawit', 70, '2026-12-26', 'Grade B+'),
+  ('L-CR-01', 'F-01', 'cabai_rawit_merah', 90, '2026-12-24', 'Grade A'),
+  ('L-CR-02', 'F-02', 'cabai_rawit_merah', 85, '2026-12-25', 'Grade A'),
+  ('L-CR-03', 'F-03', 'cabai_rawit_merah', 75, '2026-12-25', 'Grade A'),
+  ('L-CR-04', 'F-04', 'cabai_rawit_merah', 70, '2026-12-26', 'Grade B+'),
   ('L-BM-01', 'F-05', 'bawang_merah', 240, '2026-12-27', 'Grade A'),
   ('L-TM-01', 'F-06', 'tomat', 410, '2026-12-23', 'Grade A'),
   ('L-BR-01', 'F-07', 'beras', 1250, null, 'Premium');
@@ -58,9 +58,9 @@ values
   ('B-05', 'Koperasi Mitra Sejahtera', 'Jakarta Barat', 'Koperasi Mitra', 1000, 'Email', -6.1683, 106.7588, 99, 0.0, 650000);
 
 insert into public.buyer_commodities (buyer_id, commodity_id) values
-  ('B-01', 'cabai_rawit'), ('B-01', 'bawang_merah'),
-  ('B-02', 'cabai_rawit'), ('B-02', 'tomat'), ('B-02', 'bawang_merah'),
-  ('B-03', 'tomat'), ('B-03', 'cabai_rawit'),
+  ('B-01', 'cabai_rawit_merah'), ('B-01', 'bawang_merah'),
+  ('B-02', 'cabai_rawit_merah'), ('B-02', 'tomat'), ('B-02', 'bawang_merah'),
+  ('B-03', 'tomat'), ('B-03', 'cabai_rawit_merah'),
   ('B-04', 'bawang_merah'), ('B-04', 'beras'),
   ('B-05', 'beras');
 
@@ -70,13 +70,13 @@ insert into public.offers
    status, gate_level, delivery_date, split_note, reasons, message_draft, created_at,
    approved_at, approved_by, sent_at)
 values
-  ('TL-204', 'cabai_rawit', 'B-01', 150, 48000, 49000, 450000,
+  ('TL-204', 'cabai_rawit_merah', 'B-01', 150, 48000, 49000, 450000,
    'pending_approval', 'standard', '2026-12-28',
    'Agen memecah panen 300 kg menjadi 150 kg dan 150 kg agar sesuai batas order mingguan pembeli (180 kg) dan menjaga harga +2.1% di atas acuan pasar.',
    '["Stok empat anggota terverifikasi sebesar 320 kg (sisa 20 kg sebagai cadangan susut kirim).", "Batas order mingguan pembeli adalah 180 kg, sehingga alokasi 150 kg masuk kapasitas.", "Harga Rp 49.000/kg berada Rp 1.000 (+2.1%) di atas harga acuan pasar Bogor."]'::jsonb,
    $draft$Halo Tim Resto Sambal Nusantara,
 
-Kami dari Koperasi Tani Makmur (Bogor) siap mengirim 150 kg Cabai Rawit segar Grade A pada Senin, 28 Des 2026.
+Kami dari Koperasi Tani Makmur (Bogor) siap mengirim 150 kg Cabai Rawit Merah segar Grade A pada Senin, 28 Des 2026.
 
 Volume: 150 kg
 Harga penawaran: Rp 49.000/kg
@@ -84,13 +84,13 @@ Total nilai: Rp 7.350.000 (termasuk pengiriman)
 
 Mohon balas pesan ini jika penawaran dapat dikunci. Terima kasih.$draft$,
    now() - interval '2 minutes', null, null, null),
-  ('TL-205', 'cabai_rawit', 'B-02', 150, 48000, 48000, 400000,
+  ('TL-205', 'cabai_rawit_merah', 'B-02', 150, 48000, 48000, 400000,
    'pending_approval', 'standard', '2026-12-28',
-   'Bagian kedua dari pembagian 300 kg Cabai Rawit untuk menyerap sisa 150 kg dengan biaya kirim konsolidasi.',
+   'Bagian kedua dari pembagian 300 kg Cabai Rawit Merah untuk menyerap sisa 150 kg dengan biaya kirim konsolidasi.',
    '["Menyerap sisa 150 kg dari total instruksi panen 300 kg.", "Pembeli memiliki catatan pembayaran tepat waktu 95%.", "Harga sesuai acuan pasar (Rp 48.000/kg) dengan estimasi ongkir Rp 400.000."]'::jsonb,
    $draft$Selamat pagi Pengelola Lapak Grosir Pasar Induk Kramat Jati,
 
-Koperasi Tani Makmur menawarkan 150 kg Cabai Rawit Grade A untuk jadwal kirim Senin, 28 Des 2026.
+Koperasi Tani Makmur menawarkan 150 kg Cabai Rawit Merah Grade A untuk jadwal kirim Senin, 28 Des 2026.
 
 Volume: 150 kg
 Harga: Rp 48.000/kg
@@ -139,14 +139,14 @@ insert into public.stock_reservations (offer_id, harvest_lot_id, volume_kg, stat
 insert into public.offer_trace_steps (offer_id, seq, tool, result, duration_ms, status)
 select o.id, t.seq, t.tool, t.result, t.duration_ms, t.status::public.trace_status
 from (values
-  ('TL-204', 1, 'get_market_price("cabai_rawit", "Bogor")', 'Rp 48.000/kg (+4.2% dalam 7 hari terakhir)', 142, 'done'),
-  ('TL-204', 2, 'check_farmer_stock("cabai_rawit")', '320 kg tersedia dari 4 anggota', 115, 'done'),
-  ('TL-204', 3, 'query_buyers("cabai_rawit", 300, "Jabodetabek")', '2 pembeli cocok, alokasi dipecah 150/150 kg', 198, 'done'),
+  ('TL-204', 1, 'get_market_price("cabai_rawit_merah", "Bogor")', 'Rp 48.000/kg (+4.2% dalam 7 hari terakhir)', 142, 'done'),
+  ('TL-204', 2, 'check_farmer_stock("cabai_rawit_merah")', '320 kg tersedia dari 4 anggota', 115, 'done'),
+  ('TL-204', 3, 'query_buyers("cabai_rawit_merah", 300, "Jabodetabek")', '2 pembeli cocok, alokasi dipecah 150/150 kg', 198, 'done'),
   ('TL-204', 4, 'calculate_offer(49000, 150, logistik=450000)', 'Net petani Rp 6.900.000 (+2.1% vs acuan)', 64, 'done'),
   ('TL-204', 5, 'draft_offer_message("Resto Sambal Nusantara")', 'Draf WhatsApp siap ditinjau pengurus', 210, 'done'),
-  ('TL-205', 1, 'get_market_price("cabai_rawit", "Jakarta Timur")', 'Rp 48.000/kg', 128, 'done'),
-  ('TL-205', 2, 'check_farmer_stock("cabai_rawit")', '150 kg sisa kuota setelah alokasi #TL-204', 92, 'done'),
-  ('TL-205', 3, 'query_buyers("cabai_rawit", 150, "Jakarta Timur")', 'Pasar Induk Kramat Jati cocok', 165, 'done'),
+  ('TL-205', 1, 'get_market_price("cabai_rawit_merah", "Jakarta Timur")', 'Rp 48.000/kg', 128, 'done'),
+  ('TL-205', 2, 'check_farmer_stock("cabai_rawit_merah")', '150 kg sisa kuota setelah alokasi #TL-204', 92, 'done'),
+  ('TL-205', 3, 'query_buyers("cabai_rawit_merah", 150, "Jakarta Timur")', 'Pasar Induk Kramat Jati cocok', 165, 'done'),
   ('TL-205', 4, 'calculate_offer(48000, 150, logistik=400000)', 'Net petani Rp 6.800.000', 58, 'done'),
   ('TL-205', 5, 'draft_offer_message("Pasar Induk Kramat Jati")', 'Draf Telegram siap ditinjau pengurus', 190, 'done'),
   ('TL-206', 1, 'get_market_price("tomat", "Bogor")', 'Rp 12.000/kg (-2.1%)', 118, 'done'),
@@ -174,7 +174,7 @@ join public.buyers b on b.id = o.buyer_id
 where o.id in ('TL-202', 'TL-203');
 
 insert into public.audit_logs (offer_id, actor, actor_type, action, type, created_at) values
-  ('TL-204', 'Agen', 'agent', 'get_market_price("cabai_rawit", "Bogor") menghasilkan Rp 48.000/kg', 'tool', now() - interval '6 minutes'),
+  ('TL-204', 'Agen', 'agent', 'get_market_price("cabai_rawit_merah", "Bogor") menghasilkan Rp 48.000/kg', 'tool', now() - interval '6 minutes'),
   ('TL-204', 'Agen', 'agent', 'Pembagian adaptif: 300 kg dipecah menjadi 150 kg (#TL-204) dan 150 kg (#TL-205)', 'plan', now() - interval '5 minutes'),
   ('TL-204', 'Gerbang HITL', 'system', 'Eksekusi dijeda, menunggu keputusan pengurus koperasi', 'gate', now() - interval '4 minutes'),
   ('TL-206', 'Batas Harga', 'system', 'Harga Rp 11.500 (-4.2%) memicu gerbang konfirmasi manual', 'warning', now() - interval '40 minutes'),
