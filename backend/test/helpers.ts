@@ -13,6 +13,9 @@ export const testPool = createPool(testDatabaseUrl)
 // One session lock per file keeps those rebuilds from clobbering a running file.
 const resetLockKey = 7232001
 const lockClient = await testPool.connect()
+// A file can wait minutes while other DB files rebuild the schema; Supabase's 2min
+// statement_timeout would cancel the lock wait and fail the file even though the lock works.
+await lockClient.query('set statement_timeout = 0')
 await lockClient.query('select pg_advisory_lock($1)', [resetLockKey])
 
 after(async () => {
@@ -27,6 +30,8 @@ const sqlFiles = [
   'migrations/0002_functions.sql',
   'migrations/0003_trace_seq_unique.sql',
   'migrations/0004_buyer_coordinates.sql',
+  'migrations/0005_commodity_sort_order.sql',
+  'migrations/0006_market_price_unique.sql',
   'seed.sql',
 ]
 

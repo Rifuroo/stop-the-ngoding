@@ -30,7 +30,7 @@ export interface CommodityResponse {
 }
 
 // Latest price, full history and available stock per commodity.
-// Ordering follows the first inserted price point so the ticker keeps the seed order.
+// Ordering follows the imported sort_order so the ticker keeps the PIHPS order.
 export async function listMarketPrices(): Promise<MarketPriceResponse[]> {
   const rows = await query<MarketPriceRow>(`
     select
@@ -59,9 +59,7 @@ export async function listMarketPrices(): Promise<MarketPriceResponse[]> {
       from harvest_lots lot
       where lot.commodity_id = commodity.id
     ) stock on true
-    order by (
-      select min(price.id) from market_prices price where price.commodity_id = commodity.id
-    )
+    order by commodity.sort_order nulls last, commodity.name
   `)
 
   return rows.map((row) => ({
@@ -78,10 +76,8 @@ export async function listMarketPrices(): Promise<MarketPriceResponse[]> {
 
 export async function listCommodities(): Promise<CommodityResponse[]> {
   return query<CommodityResponse>(`
-    select id, name, unit
+    select commodities.id, commodities.name, commodities.unit
     from commodities
-    order by (
-      select min(price.id) from market_prices price where price.commodity_id = commodities.id
-    )
+    order by commodities.sort_order nulls last, commodities.name
   `)
 }

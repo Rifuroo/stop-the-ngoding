@@ -174,7 +174,7 @@ export default function OverviewTable({
             role="group"
             aria-label="Filter komoditas"
           >
-            {['Semua', 'Cabai Rawit', 'Bawang Merah', 'Tomat', 'Beras'].map((item) => (
+            {['Semua', 'Cabai Rawit Merah', 'Bawang Merah', 'Tomat', 'Beras'].map((item) => (
               <button
                 key={item}
                 type="button"

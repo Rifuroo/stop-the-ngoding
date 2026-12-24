@@ -124,7 +124,7 @@ test('create_offer_drafts is atomic when one draft exceeds stock', async () => {
   await resetTestDatabase()
   await assert.rejects(
     testPool.query(`select create_offer_drafts(null, '[
-      {"commodityId":"cabai_rawit","buyerId":"B-01","volumeKg":40,"offerPrice":49000}
+      {"commodityId":"cabai_rawit_merah","buyerId":"B-01","volumeKg":40,"offerPrice":49000}
     ]'::jsonb, 'Agen')`),
     (error: PgError) => error.code === 'PT422',
   )
@@ -136,7 +136,7 @@ test('create_offer_drafts is atomic when one draft exceeds stock', async () => {
 
 test('bulk approve is atomic per commodity', async () => {
   await resetTestDatabase()
-  const result = await testPool.query("select bulk_approve_offers('cabai_rawit','Pengurus') as ids")
+  const result = await testPool.query("select bulk_approve_offers('cabai_rawit_merah','Pengurus') as ids")
   assert.equal(result.rows[0].ids.length, 2)
   const outbox = await testPool.query(
     "select count(*)::int as n from outbox_messages where offer_id in ('TL-204','TL-205')",
@@ -146,8 +146,8 @@ test('bulk approve is atomic per commodity', async () => {
 
 test('bulk approve returns an empty array when nothing is pending', async () => {
   await resetTestDatabase()
-  await testPool.query("select bulk_approve_offers('cabai_rawit','Pengurus')")
-  const second = await testPool.query("select bulk_approve_offers('cabai_rawit','Pengurus') as ids")
+  await testPool.query("select bulk_approve_offers('cabai_rawit_merah','Pengurus')")
+  const second = await testPool.query("select bulk_approve_offers('cabai_rawit_merah','Pengurus') as ids")
   assert.deepEqual(second.rows[0].ids, [])
 })
 

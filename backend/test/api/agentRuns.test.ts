@@ -72,13 +72,13 @@ test('GET /api/offers/:id merges the trace written under the offer run id', asyn
   const runId = run.rows[0].id
   await testPool.query(
     `insert into offer_trace_steps (run_id, seq, tool, result, duration_ms, status) values
-       ($1, 1, 'get_market_price("cabai_rawit")', 'Rp 48.000/kg', 12, 'done'),
+       ($1, 1, 'get_market_price("cabai_rawit_merah")', 'Rp 48.000/kg', 12, 'done'),
        ($1, 2, 'submit_offer_drafts("sukses")', 'Draf dibuat', 30, 'done')`,
     [runId],
   )
   const draft = await testPool.query<{ offer_id: string }>(
     `select create_offer_drafts($1, $2::jsonb, 'Agen') as offer_id`,
-    [runId, JSON.stringify([{ commodityId: 'cabai_rawit', buyerId: 'B-01', offerPrice: 48000, volumeKg: 10 }])],
+    [runId, JSON.stringify([{ commodityId: 'cabai_rawit_merah', buyerId: 'B-01', offerPrice: 48000, volumeKg: 10 }])],
   )
 
   const response = await server.inject({ method: 'GET', url: `/api/offers/${draft.rows[0].offer_id}` })
@@ -86,6 +86,6 @@ test('GET /api/offers/:id merges the trace written under the offer run id', asyn
   const offer = response.json<{ trace: Array<{ tool: string }> }>()
   assert.deepEqual(
     offer.trace.map((step) => step.tool),
-    ['get_market_price("cabai_rawit")', 'submit_offer_drafts("sukses")'],
+    ['get_market_price("cabai_rawit_merah")', 'submit_offer_drafts("sukses")'],
   )
 })

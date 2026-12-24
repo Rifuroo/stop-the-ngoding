@@ -35,8 +35,8 @@ import {
 
 const PENDING_STATUSES = ['pending_approval', 'gate_price_low']
 const isPendingOffer = (offer) => PENDING_STATUSES.includes(offer.status)
-// The map view is the Cabai Rawit allocation view, so bulk approve targets that commodity.
-const CABAI_RAWIT_ID = 'cabai_rawit'
+// The map view is the Cabai Rawit Merah allocation view, so bulk approve targets that commodity.
+const CABAI_RAWIT_ID = 'cabai_rawit_merah'
 
 export default function App() {
   const [activeTab, setActiveTab] = useState('overview')
@@ -216,7 +216,7 @@ export default function App() {
         await Promise.all([refreshOffers(), refreshLogs()])
         showToast(
           approvedCount > 0
-            ? `${approvedCount} rute Cabai Rawit disetujui dan dikirim.`
+            ? `${approvedCount} rute Cabai Rawit Merah disetujui dan dikirim.`
             : 'Tidak ada rute yang menunggu persetujuan',
           approvedCount > 0 ? 'success' : 'warn',
         )
@@ -277,7 +277,7 @@ export default function App() {
     },
     map: {
       title: 'Peta Rute Pengiriman',
-      subtitle: 'Visualisasi pembagian volume Cabai Rawit ke pembeli di Jabodetabek.',
+      subtitle: 'Visualisasi pembagian volume Cabai Rawit Merah ke pembeli di Jabodetabek.',
     },
     farmers: {
       title: 'Stok Siap Panen Anggota',
