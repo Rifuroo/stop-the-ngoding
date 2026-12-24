@@ -21,7 +21,8 @@ const TARGET_SORT_ORDER = 15
 
 // Tables that point at commodities (commodities itself is handled separately). Only these have a
 // `commodity_id` column: stock_reservations is linked through its harvest_lot_id/offer_id rows,
-// so it follows the move automatically and is not rewritten here.
+// so it follows the move automatically and is not rewritten here. offer_trace_steps and
+// audit_logs store free-text rows that may still mention the old id; they are history and stay.
 const COMMODITY_ID_TABLES = ['offers', 'harvest_lots', 'buyer_commodities', 'market_prices'] as const
 
 const FIND_COMMODITY_SQL = `select id from commodities where id = $1`
@@ -64,6 +65,27 @@ async function splitLegacyCommodity(): Promise<SplitResult> {
 
     const updated: Record<string, number> = {}
     for (const table of COMMODITY_ID_TABLES) {
+      if (table === 'buyer_commodities') {
+        // PK is (buyer_id, commodity_id): a buyer linked to both ids would collide on update.
+        // Drop the legacy link where the target link already exists, then move the rest.
+        const dropped = await client.query(
+          `delete from buyer_commodities legacy
+             using buyer_commodities target
+           where legacy.commodity_id = $2
+             and target.commodity_id = $1
+             and target.buyer_id = legacy.buyer_id`,
+          [TARGET_ID, LEGACY_ID],
+        )
+        const result = await client.query(
+          `update buyer_commodities set commodity_id = $1 where commodity_id = $2`,
+          [TARGET_ID, LEGACY_ID],
+        )
+        updated[table] = (dropped.rowCount ?? 0) + (result.rowCount ?? 0)
+        if ((dropped.rowCount ?? 0) > 0) {
+          console.log(`  buyer_commodities: dropped ${dropped.rowCount} duplicate legacy link(s)`)
+        }
+        continue
+      }
       const result = await client.query(
         // Table names come from the fixed list above, never from input.
         `update ${table} set commodity_id = $1 where commodity_id = $2`,
@@ -72,9 +94,6 @@ async function splitLegacyCommodity(): Promise<SplitResult> {
       updated[table] = result.rowCount ?? 0
     }
 
-    // buyer_commodities is keyed on (buyer_id, commodity_id) and both ids exist at this point, so
-    // a buyer linked to both would collide here; the transaction rolls back and the count printed
-    // in the error tells you how much would collide.
     await client.query(DELETE_LEGACY_SQL, [LEGACY_ID])
 
     return { legacyPresent: true, targetCreated, updated }

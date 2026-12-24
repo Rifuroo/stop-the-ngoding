@@ -36,7 +36,8 @@ function MiniSparkline({ points, positive }) {
 
 export default function LiveTicker({ commodities }) {
   // PIHPS only reports trading days, so the window comes from the points we actually have.
-  const windowDays = commodities[0]?.sparkline?.length ?? 0
+  // Commodities can differ by a point or two; show the longest series instead of the first row's.
+  const windowDays = Math.max(0, ...commodities.map((c) => c.sparkline?.length ?? 0))
 
   return (
     <div

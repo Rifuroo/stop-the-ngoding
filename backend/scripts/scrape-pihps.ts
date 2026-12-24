@@ -1,7 +1,7 @@
 // Imports national (Semua Provinsi) PIHPS Bank Indonesia food prices into commodities + market_prices.
 //
 // Usage: npm run scrape:prices -- [--days N] [--end YYYY-MM-DD]
-//   --days N            calendar-day window length, inclusive; default 8
+//   --days N            days before --end (N+1 calendar days total, inclusive); default 8
 //   --end YYYY-MM-DD    last day of the window; default today in Asia/Jakarta
 //
 // Writes `source = 'pihps'`, `region = 'Nasional'` rows and is safe to rerun: an existing pihps row
@@ -217,9 +217,10 @@ const DELETE_SEED_PRICES_SQL = `
   delete from market_prices where commodity_id = $1 and source = $2
 `
 
-// Replace semantics on purpose: a rerun must overwrite a price that PIHPS revised, and there is no
-// unique index on pihps rows yet (that lands in migration 0006), so idempotency comes from
-// deleting any existing (commodity, region, recorded_at, source) row before inserting the new one.
+// Replace semantics on purpose: a rerun must overwrite a price that PIHPS revised, so
+// idempotency comes from deleting any existing (commodity, region, recorded_at, source) row
+// before inserting the new one. Migration 0006's partial unique index on pihps rows is the
+// safety net against duplicates from a concurrent or interrupted run.
 function importCommodity(
   commodity: MappedRefCommodity,
   rows: NationalPriceRow[],

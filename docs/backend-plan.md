@@ -333,7 +333,7 @@ Kebutuhan backend:
 
 Aturan:
 
-- Harga yang ditampilkan adalah region utama tiap komoditas sesuai seed. Model region disiapkan untuk harga per wilayah.
+- Harga yang ditampilkan adalah region utama tiap komoditas. Seed lokal memakai region Bogor; setelah import PIHPS semua komoditas hasil import memakai `region = 'Nasional'`. Model region disiapkan untuk harga per wilayah.
 - Jika histori kosong, delta = 0 dan sparkline berisi harga terbaru saja.
 
 Catatan (PIHPS):
@@ -345,7 +345,7 @@ Catatan (PIHPS):
 
 Kriteria selesai:
 
-- Ticker menampilkan 4 komoditas dari API, bukan `COMMODITIES` mock.
+- Ticker menampilkan seluruh komoditas dari API (21 komoditas setelah import PIHPS), bukan `COMMODITIES` mock.
 - Polling 30-60 detik; tidak ada error saat API belum siap (tampilkan state kosong/error).
 
 ### 5.2 Ringkasan penawaran (`OverviewTable`)

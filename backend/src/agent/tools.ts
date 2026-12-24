@@ -61,7 +61,8 @@ function summarizeTraceResult(name: string, args: Record<string, unknown>, value
     switch (name) {
       case 'get_market_price': {
         const row = value as MarketPriceToolResult
-        return `${rupiah(row.price)}/kg (${row.delta > 0 ? '+' : ''}${row.delta}% ${row.windowDays} hari) di ${row.region}`
+        const window = row.windowDays > 0 ? ` ${row.windowDays} hari` : ''
+        return `${rupiah(row.price)}/kg (${row.delta > 0 ? '+' : ''}${row.delta}%${window}) di ${row.region}`
       }
       case 'check_farmer_stock': {
         const row = value as FarmerStockToolResult
