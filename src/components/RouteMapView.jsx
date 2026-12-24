@@ -3,6 +3,7 @@ import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { CheckCircle2, MapPin, Send, Navigation } from 'lucide-react'
 import { formatRp } from '../lib/format'
+import { fetchRoadRoute } from '../lib/routeService.js'
 
 const OSM_TILE_URL = 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png'
 const OSM_ATTRIBUTION =
@@ -25,6 +26,10 @@ function validPoint(coords) {
 function originPoint(origin) {
   if (!origin) return null
   return validPoint({ lat: origin.latitude, lng: origin.longitude })
+}
+
+function routeCacheKey(originLatLng, point) {
+  return `${originLatLng[0].toFixed(5)},${originLatLng[1].toFixed(5)}|${point[0].toFixed(5)},${point[1].toFixed(5)}`
 }
 
 function createTextElement(tag, text) {
@@ -56,6 +61,15 @@ export default function RouteMapView({ offers, origin, onApproveAllCabai, onGoTo
   const mapRef = useRef(null)
   const routeLayerRef = useRef(null)
   const fitKeyRef = useRef(null)
+  // Road geometry survives offer polling; a null entry marks a failed lookup so it is not retried until unmount.
+  const routePathsRef = useRef(new Map())
+  const routeRequestsRef = useRef(new Map())
+  const redrawTokenRef = useRef(0)
+  const [roadPathVersion, setRoadPathVersion] = useState(0)
+  const hasRoadPaths = useMemo(
+    () => [...routePathsRef.current.values()].some(Boolean),
+    [roadPathVersion],
+  )
 
   useEffect(() => {
     if (activeRoutes.length === 0) {
@@ -117,6 +131,9 @@ export default function RouteMapView({ offers, origin, onApproveAllCabai, onGoTo
     return () => {
       window.cancelAnimationFrame(frame)
       resizeObserver.disconnect()
+      for (const request of routeRequestsRef.current.values()) request.abort()
+      routeRequestsRef.current.clear()
+      routePathsRef.current.clear()
       map.remove()
       mapRef.current = null
       routeLayerRef.current = null
@@ -135,6 +152,7 @@ export default function RouteMapView({ offers, origin, onApproveAllCabai, onGoTo
     const mappedRoutes = activeRoutes
       .map((route) => ({ route, point: validPoint(route.coords) }))
       .filter(({ point }) => point !== null)
+    const redrawToken = ++redrawTokenRef.current
 
     if (originLatLng) {
       const marker = L.circleMarker(originLatLng, {
@@ -156,7 +174,9 @@ export default function RouteMapView({ offers, origin, onApproveAllCabai, onGoTo
     for (const { route, point } of mappedRoutes) {
       const isSelected = selectedId === route.id
       if (originLatLng) {
-        const line = L.polyline([originLatLng, point], {
+        const key = routeCacheKey(originLatLng, point)
+        const roadPath = routePathsRef.current.get(key)
+        const line = L.polyline(roadPath || [originLatLng, point], {
           color: isSelected ? ROUTE_COLOR : ROUTE_MUTED,
           weight: isSelected ? 4 : 2.5,
           opacity: 0.9,
@@ -166,6 +186,19 @@ export default function RouteMapView({ offers, origin, onApproveAllCabai, onGoTo
         line.bindTooltip(createTooltipElement(`${route.buyer} · ${route.volumeKg} kg`), {
           sticky: true,
         })
+
+        // Draw the straight line first, then swap in OSRM geometry once it arrives.
+        if (!routePathsRef.current.has(key) && !routeRequestsRef.current.has(key)) {
+          const request = new AbortController()
+          routeRequestsRef.current.set(key, request)
+          void fetchRoadRoute(originLatLng, point, { signal: request.signal }).then((path) => {
+            if (routeRequestsRef.current.get(key) !== request) return
+            routeRequestsRef.current.delete(key)
+            // Remember failures too, so polling does not hammer OSRM for an unreachable pair.
+            routePathsRef.current.set(key, path)
+            if (path && redrawTokenRef.current === redrawToken) setRoadPathVersion((v) => v + 1)
+          })
+        }
       }
 
       const marker = L.circleMarker(point, {
@@ -205,7 +238,14 @@ export default function RouteMapView({ offers, origin, onApproveAllCabai, onGoTo
         map.fitBounds(L.latLngBounds(points), { padding: [32, 32], maxZoom: 12 })
       }
     }
-  }, [routeSignature, selectedId])
+  }, [routeSignature, selectedId, roadPathVersion])
+
+  useEffect(
+    () => () => {
+      redrawTokenRef.current += 1
+    },
+    [],
+  )
 
   return (
     <div className="space-y-4">
@@ -217,7 +257,8 @@ export default function RouteMapView({ offers, origin, onApproveAllCabai, onGoTo
               Alokasi Rute Cabai Rawit ({totalVolume} kg)
             </span>
             <span className="text-[#44403C]">
-              Peta OpenStreetMap{origin ? ` · ${origin.city}` : ''}
+              Peta OpenStreetMap{hasRoadPaths ? ' · jalur OSRM' : ''}
+              {origin ? ` · ${origin.city}` : ''}
             </span>
           </div>
 
