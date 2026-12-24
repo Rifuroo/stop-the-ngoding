@@ -3,7 +3,7 @@ import { Pin, PinOff } from 'lucide-react'
 import { formatRp } from '../lib/format'
 
 const PIN_STORAGE_KEY = 'tanilink.pinnedCommodities'
-const MAX_PINNED = 4
+const MAX_PINNED = 3
 const DEFAULT_PINNED_ID = 'cabai_rawit_merah'
 
 function MiniSparkline({ points, positive }) {
@@ -173,7 +173,7 @@ export default function LiveTicker({ commodities }) {
     }
   }, [isOpen])
 
-  // The "max 4" note should not linger after the panel is closed.
+  // The "max pinned" note should not linger after the panel is closed.
   useEffect(() => {
     if (!isOpen) setPinNotice(false)
   }, [isOpen])
@@ -184,24 +184,36 @@ export default function LiveTicker({ commodities }) {
       className="relative w-full border-b border-stone-300 bg-[#EFECE5]"
       aria-label="Harga acuan komoditas pasar"
     >
-      <div className="mx-auto flex max-w-[1600px] flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2">
+      <div className="mx-auto flex max-w-[1600px] flex-wrap items-center gap-x-3 gap-y-0.5 px-3 py-2 sm:gap-x-4 sm:gap-y-1 sm:px-4">
         {isEmpty && (
           <span className="text-xs text-[#57534E]">Belum ada harga acuan pasar.</span>
         )}
 
-        {highlights.map((c) => (
-          <div key={c.id} className="flex items-center gap-2 whitespace-nowrap text-xs">
-            <span className="font-semibold text-[#1C1917]">{c.name}</span>
-            <span className="font-mono font-medium text-[#292524] tabular-nums">
-              {formatRp(c.price)}/{c.unit}
-            </span>
-            <MiniSparkline points={c.sparkline} positive={c.delta >= 0} />
-            <DeltaPill delta={c.delta} />
-          </div>
-        ))}
-
         {!isEmpty && (
-          <div className="ml-auto flex items-center gap-3">
+          <div className="order-2 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-0.5 sm:gap-x-4 sm:gap-y-1">
+            {highlights.map((c) => (
+              <div
+                key={c.id}
+                className="flex items-center gap-1.5 whitespace-nowrap text-[11px] sm:gap-2 sm:text-xs"
+              >
+                <span className="font-semibold text-[#1C1917]">{c.name}</span>
+                <span className="font-mono font-medium text-[#292524] tabular-nums">
+                  {formatRp(c.price)}/{c.unit}
+                </span>
+                <span className="hidden sm:inline-flex">
+                  <MiniSparkline points={c.sparkline} positive={c.delta >= 0} />
+                </span>
+                <DeltaPill delta={c.delta} />
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* On mobile the toggle is ordered first (flex order, not DOM order) so it
+            always sits on the first row at the right, with the pinned items
+            wrapping underneath it instead of pushing it to the bottom. */}
+        {!isEmpty && (
+          <div className="order-1 ml-auto flex items-center gap-3 sm:order-2">
             <span className="hidden text-[11px] font-medium text-[#44403C] sm:inline">
               Harga nasional PIHPS
               {windowDays >= 2 && ` · perubahan ${windowDays} hari terakhir`}
