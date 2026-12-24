@@ -35,6 +35,9 @@ function MiniSparkline({ points, positive }) {
 }
 
 export default function LiveTicker({ commodities }) {
+  // PIHPS only reports trading days, so the window comes from the points we actually have.
+  const windowDays = commodities[0]?.sparkline?.length ?? 0
+
   return (
     <div
       className="w-full border-b border-stone-300 bg-[#EFECE5] px-4 py-2"
@@ -70,7 +73,8 @@ export default function LiveTicker({ commodities }) {
         </div>
         {commodities.length > 0 && (
           <span className="hidden shrink-0 text-[11px] font-medium text-[#44403C] xl:inline">
-            Perubahan 7 hari terakhir
+            Harga nasional PIHPS
+            {windowDays >= 2 && ` · perubahan ${windowDays} hari terakhir`}
           </span>
         )}
       </div>

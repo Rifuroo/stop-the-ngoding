@@ -45,7 +45,7 @@ function isUniqueViolation(error: unknown): boolean {
   return typeof error === 'object' && error !== null && (error as { code?: unknown }).code === '23505'
 }
 
-// The seed writes declarations like get_market_price("cabai_rawit", "Bogor"); keep that readable shape.
+// The seed writes declarations like get_market_price("cabai_rawit_merah", "Nasional"); keep that readable shape.
 function traceLabel(name: string, args: Record<string, unknown>): string {
   const values = Object.values(args).filter((value) => value !== undefined && value !== null)
   return `${name}(${values.map((value) => JSON.stringify(value)).join(', ')})`
@@ -61,7 +61,7 @@ function summarizeTraceResult(name: string, args: Record<string, unknown>, value
     switch (name) {
       case 'get_market_price': {
         const row = value as MarketPriceToolResult
-        return `${rupiah(row.price)}/kg (${row.delta > 0 ? '+' : ''}${row.delta}% 7 hari) di ${row.region}`
+        return `${rupiah(row.price)}/kg (${row.delta > 0 ? '+' : ''}${row.delta}% ${row.windowDays} hari) di ${row.region}`
       }
       case 'check_farmer_stock': {
         const row = value as FarmerStockToolResult
@@ -144,6 +144,7 @@ export interface MarketPriceToolResult {
   unit: string
   region: string
   stockKg: number
+  windowDays: number
   summary: string
 }
 
@@ -162,6 +163,7 @@ export async function readMarketPrice(
       unit: row.unit,
       region: row.region,
       stockKg: row.stockKg,
+      windowDays: Math.max(row.sparkline.length - 1, 0),
       summary,
     }
   })
@@ -366,7 +368,7 @@ export async function submitOfferDrafts({
   })
 }
 
-const commodityArg = z.string().min(1).describe('ID komoditas, mis. "cabai_rawit"')
+const commodityArg = z.string().min(1).describe('ID komoditas, mis. "cabai_rawit_merah"')
 
 // ADK tools: the Zod schema is what the model sees; execute calls the same functions the tests use.
 export function buildAgentTools(runId: string) {
