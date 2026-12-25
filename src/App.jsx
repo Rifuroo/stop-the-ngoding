@@ -296,12 +296,12 @@ export default function App() {
   const currentMeta = pageMeta[activeTab]
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#F7F6F2]">
+    <div className="flex min-h-screen flex-col bg-[#F7F6F2] lg:h-screen lg:overflow-hidden">
       <LiveTicker commodities={commodities} />
 
-      <div className="mx-auto flex w-full max-w-[1600px] flex-1">
+      <div className="mx-auto flex w-full max-w-[1600px] flex-1 lg:min-h-0">
         <aside
-          className="hidden w-[232px] shrink-0 flex-col justify-between border-r border-stone-300 bg-white px-3 py-5 lg:flex"
+          className="hidden w-[232px] shrink-0 flex-col justify-between border-r border-stone-300 bg-white px-3 py-5 lg:flex lg:min-h-0"
           aria-label="Navigasi utama"
         >
           <div>
@@ -421,7 +421,7 @@ export default function App() {
           </div>
         )}
 
-        <main className="min-w-0 flex-1 px-4 pb-24 pt-5 sm:px-6 lg:pb-8">
+        <main className="min-w-0 flex-1 px-4 pb-24 pt-5 sm:px-6 lg:min-h-0 lg:overflow-y-auto lg:pb-8">
           <header className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-start gap-3">
               <button
