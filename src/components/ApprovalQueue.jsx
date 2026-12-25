@@ -27,9 +27,13 @@ export default function ApprovalQueue({
   const handOffId = queue.some((o) => o.id === initialOfferId)
     ? initialOfferId
     : null
+  // `initialOfferId === ''` is the buyer panel's explicit "this buyer has no queued
+  // offer" signal: show a neutral empty state instead of another buyer's queue head.
+  const noOfferHandOff = initialOfferId === ''
   const [activeId, setActiveId] = useState(
-    handOffId || queue[0]?.id || offers[0]?.id,
+    noOfferHandOff ? null : handOffId || queue[0]?.id || offers[0]?.id,
   )
+  const [noOfferRequested, setNoOfferRequested] = useState(noOfferHandOff)
   const lastHandOff = useRef(handOffId)
   const [isEditing, setIsEditing] = useState(false)
   const [editPrice, setEditPrice] = useState('')
@@ -43,12 +47,19 @@ export default function ApprovalQueue({
   useEffect(() => {
     if (handOffId && handOffId !== lastHandOff.current) {
       lastHandOff.current = handOffId
+      setNoOfferRequested(false)
       setActiveId(handOffId)
     }
   }, [handOffId])
 
-  const activeOffer =
-    queue.find((o) => o.id === activeId) || queue[0] || null
+  // Track the explicit empty hand-off, including a repeat of the same one.
+  useEffect(() => {
+    setNoOfferRequested(noOfferHandOff)
+  }, [noOfferHandOff])
+
+  const activeOffer = noOfferRequested
+    ? null
+    : queue.find((o) => o.id === activeId) || queue[0] || null
 
   useEffect(() => {
     if (activeOffer) {
@@ -127,26 +138,47 @@ export default function ApprovalQueue({
 
   if (!activeOffer) {
     const noOffers = offers.length === 0
+    const noQueuedForBuyer = noOfferRequested && queue.length > 0
     return (
       <section className="rounded-lg border border-stone-300 bg-white px-6 py-16 text-center">
         <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#DCFCE7] text-[#14532D]">
           <CheckCircle2 className="h-6 w-6" aria-hidden="true" />
         </div>
         <h2 className="mt-4 text-base font-semibold text-[#1C1917]">
-          {noOffers ? 'Belum ada penawaran untuk disetujui' : 'Semua antrean persetujuan sudah selesai'}
+          {noOffers
+            ? 'Belum ada penawaran untuk disetujui'
+            : noQueuedForBuyer
+              ? 'Pembeli ini belum punya penawaran di antrean'
+              : 'Semua antrean persetujuan sudah selesai'}
         </h2>
         <p className="mx-auto mt-1 max-w-md text-sm text-[#57534E]">
           {noOffers
             ? 'Database penawaran masih kosong. Jalankan agen setelah data referensi (komoditas, stok, pembeli) tersedia.'
-            : 'Tidak ada draf penawaran yang tertahan saat ini. Anda dapat membuat draf baru dengan menjalankan agen.'}
+            : noQueuedForBuyer
+              ? `Tidak ada draf penawaran yang tertahan untuk pembeli ini. Antrean masih berisi ${queue.length} draf pembeli lain.`
+              : 'Tidak ada draf penawaran yang tertahan saat ini. Anda dapat membuat draf baru dengan menjalankan agen.'}
         </p>
-        <button
-          type="button"
-          onClick={onOpenGraphTab}
-          className="tap-target mt-5 rounded-md bg-[#164E30] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#14532D]"
-        >
-          Jalankan Agen
-        </button>
+        <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
+          {noQueuedForBuyer && (
+            <button
+              type="button"
+              onClick={() => {
+                setNoOfferRequested(false)
+                setActiveId(queue[0].id)
+              }}
+              className="tap-target rounded-md border border-stone-400 bg-white px-4 py-2.5 text-xs font-semibold text-[#1C1917] hover:bg-stone-100"
+            >
+              Buka antrean ({queue.length})
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={onOpenGraphTab}
+            className="tap-target rounded-md bg-[#164E30] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#14532D]"
+          >
+            Jalankan Agen
+          </button>
+        </div>
       </section>
     )
   }

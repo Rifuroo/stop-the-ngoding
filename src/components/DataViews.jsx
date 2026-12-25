@@ -59,7 +59,17 @@ export function FarmersView({ farmers }) {
   )
 }
 
-const RUNNING_OFFER_STATUSES = ['pending_approval', 'sent']
+// `gate_price_low` is still a pending draft in this app (App.jsx PENDING_STATUSES,
+// ApprovalQueue's queue filter, backend money.ts), so it counts as running here too.
+const RUNNING_OFFER_STATUSES = [
+  'pending_approval',
+  'gate_price_low',
+  'sent',
+]
+// What the approval queue can actually open; anything else is not reachable there.
+const QUEUE_OFFER_STATUSES = ['pending_approval', 'gate_price_low']
+
+const isQueueOffer = (offer) => QUEUE_OFFER_STATUSES.includes(offer?.status)
 
 const TIER_BADGE_CLASS = {
   recommended: 'border-[#166534]/30 bg-[#DCFCE7] text-[#14532D]',
@@ -100,7 +110,13 @@ function ScoreRow({ label, value }) {
   )
 }
 
-export function BuyersView({ buyers, offers = [], onOpenOffer, onOpenMap }) {
+export function BuyersView({
+  buyers,
+  offers = [],
+  onOpenOffer,
+  onOpenOfferDetail,
+  onOpenMap,
+}) {
   const [commodity, setCommodity] = useState('')
   const [query, setQuery] = useState('')
   const [sort, setSort] = useState('score')
@@ -141,6 +157,9 @@ export function BuyersView({ buyers, offers = [], onOpenOffer, onOpenMap }) {
   const selectedOffers = selectedEntry
     ? offers.filter((o) => o.buyerId === selectedEntry.buyer.id)
     : []
+  const selectedQueueOffers = selectedOffers.filter((o) =>
+    QUEUE_OFFER_STATUSES.includes(o.status),
+  )
   const selectedRunning = selectedOffers.filter((o) =>
     RUNNING_OFFER_STATUSES.includes(o.status),
   )
@@ -148,6 +167,9 @@ export function BuyersView({ buyers, offers = [], onOpenOffer, onOpenMap }) {
     (sum, o) => sum + (Number(o.volumeKg) || 0),
     0,
   )
+  // "Buat penawaran" should land on an offer the approval queue can actually open, and only
+  // hand off an id when it belongs to this buyer — never another buyer's queue head.
+  const ctaOffer = selectedQueueOffers[0] ?? null
 
   const offersForBuyer = (buyerId) =>
     offers.filter((o) => o.buyerId === buyerId)
@@ -438,27 +460,42 @@ export function BuyersView({ buyers, offers = [], onOpenOffer, onOpenMap }) {
                 </p>
               ) : (
                 <ul className="mt-2 space-y-1.5">
-                  {selectedOffers.map((offer) => (
-                    <li key={offer.id}>
-                      <button
-                        type="button"
-                        onClick={() => onOpenOffer?.(offer.id)}
-                        className="tap-target flex w-full items-center justify-between gap-2 rounded-md border border-stone-300 bg-[#FAF9F6] px-3 py-2 text-left text-xs transition hover:border-[#164E30] hover:bg-[#ECFDF5]"
-                      >
-                        <span className="min-w-0">
-                          <span className="block font-mono text-[11px] font-semibold text-[#44403C]">
-                            {offer.id}
+                  {selectedOffers.map((offer) => {
+                    // The approval queue only opens pending drafts (pending_approval /
+                    // gate_price_low), so sent/rejected rows must not hand off an id there —
+                    // they route to the overview table, which honours any offer id.
+                    const queueable = isQueueOffer(offer)
+                    return (
+                      <li key={offer.id}>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            queueable
+                              ? onOpenOffer?.(offer.id)
+                              : onOpenOfferDetail?.(offer.id)
+                          }
+                          title={
+                            queueable
+                              ? 'Buka di antrean persetujuan'
+                              : 'Buka di daftar penawaran (Ringkasan)'
+                          }
+                          className="tap-target flex w-full items-center justify-between gap-2 rounded-md border border-stone-300 bg-[#FAF9F6] px-3 py-2 text-left text-xs transition hover:border-[#164E30] hover:bg-[#ECFDF5]"
+                        >
+                          <span className="min-w-0">
+                            <span className="block font-mono text-[11px] font-semibold text-[#44403C]">
+                              {offer.id}
+                            </span>
+                            <span className="block truncate text-[#1C1917]">
+                              {offer.commodity} · {offer.volumeKg} kg
+                            </span>
                           </span>
-                          <span className="block truncate text-[#1C1917]">
-                            {offer.commodity} · {offer.volumeKg} kg
+                          <span className="shrink-0 rounded-sm bg-stone-200 px-2 py-0.5 text-[11px] font-medium text-[#292524]">
+                            {offerStatusLabel(offer.status)}
                           </span>
-                        </span>
-                        <span className="shrink-0 rounded-sm bg-stone-200 px-2 py-0.5 text-[11px] font-medium text-[#292524]">
-                          {offerStatusLabel(offer.status)}
-                        </span>
-                      </button>
-                    </li>
-                  ))}
+                        </button>
+                      </li>
+                    )
+                  })}
                 </ul>
               )}
 
@@ -472,7 +509,7 @@ export function BuyersView({ buyers, offers = [], onOpenOffer, onOpenMap }) {
                 </button>
                 <button
                   type="button"
-                  onClick={() => onOpenOffer?.(selectedRunning[0]?.id ?? null)}
+                  onClick={() => onOpenOffer?.(ctaOffer?.id ?? null)}
                   className="tap-target inline-flex flex-1 items-center justify-center rounded-md bg-[#164E30] px-4 py-2 text-xs font-semibold text-white hover:bg-[#14532D]"
                 >
                   Buat penawaran

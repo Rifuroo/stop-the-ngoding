@@ -189,15 +189,33 @@ export default function App() {
   }
 
   // Opening the approval tab without a specific offer (e.g. "Buat penawaran" for a buyer
-  // with no running offer) must not inherit an earlier pick.
+  // with no queued offer) must not inherit an earlier pick, and must not silently land on
+  // another buyer's queue head — `''` tells ApprovalQueue to show its neutral empty state.
   function handleOpenApprovalForOffer(offerId) {
     if (offerId) {
       handleSelectOffer(offerId)
     } else {
-      userPickedOffer.current = false
-      setSelectedOfferId(null)
+      // Keep userPickedOffer true so the offers poll does not re-select a pending offer.
+      userPickedOffer.current = true
+      setSelectedOfferId('')
     }
     setActiveTab('approval')
+  }
+
+  // Leaving the approval tab clears the "no queued offer" sentinel so a later nav click
+  // to Approval falls back to its normal queue-head default.
+  function handleTabChange(tabId) {
+    if (tabId !== 'approval' && selectedOfferId === '') {
+      setSelectedOfferId(null)
+    }
+    setActiveTab(tabId)
+  }
+
+  // The approval queue only opens pending drafts; anything else (sent/rejected/cancelled)
+  // is inspected in the overview table, which honours any selected offer id.
+  function handleOpenOfferDetail(offerId) {
+    handleSelectOffer(offerId)
+    setActiveTab('overview')
   }
 
   async function runAndRefresh(action, successMessage) {
@@ -335,7 +353,7 @@ export default function App() {
                     key={item.id}
                     type="button"
                     aria-current={active ? 'page' : undefined}
-                    onClick={() => setActiveTab(item.id)}
+                    onClick={() => handleTabChange(item.id)}
                     className={`flex w-full items-center justify-between rounded-md px-3 py-2 text-xs font-semibold transition ${active
                         ? 'bg-[#164E30] text-white'
                         : 'text-[#292524] hover:bg-stone-100'
@@ -408,7 +426,7 @@ export default function App() {
                       type="button"
                       aria-current={active ? 'page' : undefined}
                       onClick={() => {
-                        setActiveTab(item.id)
+                        handleTabChange(item.id)
                         setMobileNavOpen(false)
                       }}
                       className={`tap-target flex w-full items-center justify-between rounded-md px-3 py-2.5 text-sm font-medium transition ${active
@@ -541,6 +559,7 @@ export default function App() {
               buyers={buyers}
               offers={offers}
               onOpenOffer={handleOpenApprovalForOffer}
+              onOpenOfferDetail={handleOpenOfferDetail}
               onOpenMap={() => setActiveTab('map')}
             />
           )}
@@ -561,7 +580,7 @@ export default function App() {
               key={item.id}
               type="button"
               aria-current={active ? 'page' : undefined}
-              onClick={() => setActiveTab(item.id)}
+              onClick={() => handleTabChange(item.id)}
               className={`flex min-h-[56px] flex-col items-center justify-center gap-1 px-1 py-2 text-[11px] font-semibold ${active ? 'bg-[#ECFDF5] text-[#164E30]' : 'text-[#44403C]'
                 }`}
             >
