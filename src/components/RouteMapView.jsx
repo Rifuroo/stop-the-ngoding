@@ -65,6 +65,7 @@ export default function RouteMapView({ offers, origin, onApproveAllCabai, onGoTo
   const routePathsRef = useRef(new Map())
   const routeRequestsRef = useRef(new Map())
   const [roadPathVersion, setRoadPathVersion] = useState(0)
+  const [pendingRouteCount, setPendingRouteCount] = useState(0)
   const hasRoadPaths = useMemo(
     () => [...routePathsRef.current.values()].some(Boolean),
     [roadPathVersion],
@@ -174,28 +175,33 @@ export default function RouteMapView({ offers, origin, onApproveAllCabai, onGoTo
       if (originLatLng) {
         const key = routeCacheKey(originLatLng, point)
         const roadPath = routePathsRef.current.get(key)
-        const line = L.polyline(roadPath || [originLatLng, point], {
-          color: isSelected ? ROUTE_COLOR : ROUTE_MUTED,
-          weight: isSelected ? 4 : 2.5,
-          opacity: 0.9,
-          dashArray: isSelected ? null : '6 5',
-        }).addTo(layer)
-        line.on('click', () => setSelectedId(route.id))
-        line.bindTooltip(createTooltipElement(`${route.buyer} · ${route.volumeKg} kg`), {
-          sticky: true,
-        })
+        // Only draw the real road geometry. A straight placeholder line lingered whenever OSRM
+        // was slow or failed, so the route line appears once the lookup resolves.
+        if (roadPath) {
+          const line = L.polyline(roadPath, {
+            color: isSelected ? ROUTE_COLOR : ROUTE_MUTED,
+            weight: isSelected ? 4 : 2.5,
+            opacity: 0.9,
+            dashArray: isSelected ? null : '6 5',
+          }).addTo(layer)
+          line.on('click', () => setSelectedId(route.id))
+          line.bindTooltip(createTooltipElement(`${route.buyer} · ${route.volumeKg} kg`), {
+            sticky: true,
+          })
+        }
 
-        // Draw the straight line first, then swap in OSRM geometry once it arrives.
         if (!routePathsRef.current.has(key) && !routeRequestsRef.current.has(key)) {
           const request = new AbortController()
           routeRequestsRef.current.set(key, request)
+          setPendingRouteCount(routeRequestsRef.current.size)
           void fetchRoadRoute(originLatLng, point, { signal: request.signal }).then((path) => {
             // The map effect cleanup clears this map on unmount, so a stale response is dropped here.
             if (routeRequestsRef.current.get(key) !== request || !mapRef.current) return
             routeRequestsRef.current.delete(key)
+            setPendingRouteCount(routeRequestsRef.current.size)
             // Remember failures too, so polling does not hammer OSRM for an unreachable pair.
             routePathsRef.current.set(key, path)
-            if (path) setRoadPathVersion((v) => v + 1)
+            setRoadPathVersion((v) => v + 1)
           })
         }
       }
@@ -249,7 +255,8 @@ export default function RouteMapView({ offers, origin, onApproveAllCabai, onGoTo
               Alokasi Rute Cabai Rawit Merah ({totalVolume} kg)
             </span>
             <span className="text-[#44403C]">
-              Peta OpenStreetMap{hasRoadPaths ? ' · jalur OSRM' : ''}
+              Peta OpenStreetMap
+              {hasRoadPaths ? ' · jalur OSRM' : pendingRouteCount > 0 ? ' · memuat jalur…' : ''}
               {origin ? ` · ${origin.city}` : ''}
             </span>
           </div>
