@@ -188,6 +188,18 @@ export default function App() {
     setSelectedOfferId(offerId)
   }
 
+  // Opening the approval tab without a specific offer (e.g. "Buat penawaran" for a buyer
+  // with no running offer) must not inherit an earlier pick.
+  function handleOpenApprovalForOffer(offerId) {
+    if (offerId) {
+      handleSelectOffer(offerId)
+    } else {
+      userPickedOffer.current = false
+      setSelectedOfferId(null)
+    }
+    setActiveTab('approval')
+  }
+
   async function runAndRefresh(action, successMessage) {
     try {
       await action()
@@ -499,6 +511,7 @@ export default function App() {
               onReject={handleReject}
               onUpdateOffer={handleUpdateOffer}
               onOpenGraphTab={() => setActiveTab('graph')}
+              initialOfferId={selectedOfferId}
             />
           )}
 
@@ -523,7 +536,14 @@ export default function App() {
           )}
 
           {activeTab === 'farmers' && <FarmersView farmers={farmers} />}
-          {activeTab === 'buyers' && <BuyersView buyers={buyers} />}
+          {activeTab === 'buyers' && (
+            <BuyersView
+              buyers={buyers}
+              offers={offers}
+              onOpenOffer={handleOpenApprovalForOffer}
+              onOpenMap={() => setActiveTab('map')}
+            />
+          )}
           {activeTab === 'logs' && <LogsView logs={logs} />}
         </main>
       </div>

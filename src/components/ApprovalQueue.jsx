@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   CheckCircle2,
   ShieldAlert,
@@ -17,17 +17,35 @@ export default function ApprovalQueue({
   onReject,
   onUpdateOffer,
   onOpenGraphTab,
+  initialOfferId = null,
 }) {
   const queue = offers.filter(
     (o) => o.status === 'pending_approval' || o.status === 'gate_price_low',
   )
-  const [activeId, setActiveId] = useState(queue[0]?.id || offers[0]?.id)
+  // Honour a cross-tab hand-off (e.g. an offer picked in the buyer panel) when it is
+  // actually in the queue; otherwise keep the existing "first queue item" default.
+  const handOffId = queue.some((o) => o.id === initialOfferId)
+    ? initialOfferId
+    : null
+  const [activeId, setActiveId] = useState(
+    handOffId || queue[0]?.id || offers[0]?.id,
+  )
+  const lastHandOff = useRef(handOffId)
   const [isEditing, setIsEditing] = useState(false)
   const [editPrice, setEditPrice] = useState('')
   const [editVolume, setEditVolume] = useState('')
   const [editError, setEditError] = useState('')
   const [rejectReason, setRejectReason] = useState('')
   const [showRejectBox, setShowRejectBox] = useState(false)
+
+  // Follow later hand-offs while the tab stays mounted; a repeat hand-off never
+  // overrides the reviewer's own recent J/K navigation.
+  useEffect(() => {
+    if (handOffId && handOffId !== lastHandOff.current) {
+      lastHandOff.current = handOffId
+      setActiveId(handOffId)
+    }
+  }, [handOffId])
 
   const activeOffer =
     queue.find((o) => o.id === activeId) || queue[0] || null
