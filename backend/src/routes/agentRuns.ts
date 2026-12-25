@@ -1,11 +1,24 @@
 import type { FastifyInstance } from 'fastify'
 import { AppError } from '../errors.ts'
 import { agentRunBody } from '../lib/validation.ts'
+import { createRateLimiter } from '../lib/rateLimit.ts'
 import { createRun, getRun } from '../services/agentRunStore.ts'
 import { runAgent } from '../agent/runner.ts'
 
+const checkAgentRunLimit = createRateLimiter(5, 60_000)
+
 export async function agentRunRoutes(server: FastifyInstance) {
   server.post('/agent/runs', async (request, reply) => {
+    const limit = checkAgentRunLimit(request.ip || 'unknown')
+    if (!limit.allowed) {
+      reply.header('Retry-After', String(limit.retryAfterSeconds))
+      throw new AppError(
+        'RATE_LIMITED',
+        `Terlalu banyak permintaan agen. Coba lagi dalam ${limit.retryAfterSeconds} detik.`,
+        { retryAfterSeconds: limit.retryAfterSeconds },
+      )
+    }
+
     const parsed = agentRunBody.safeParse(request.body ?? {})
     if (!parsed.success) {
       const message = parsed.error.issues

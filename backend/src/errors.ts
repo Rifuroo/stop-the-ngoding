@@ -3,6 +3,7 @@ export type ErrorCode =
   | 'NOT_FOUND'
   | 'CONFLICT'
   | 'BUSINESS_RULE'
+  | 'RATE_LIMITED'
   | 'INTERNAL'
 
 const defaultHttpStatus: Record<ErrorCode, number> = {
@@ -10,6 +11,7 @@ const defaultHttpStatus: Record<ErrorCode, number> = {
   NOT_FOUND: 404,
   CONFLICT: 409,
   BUSINESS_RULE: 422,
+  RATE_LIMITED: 429,
   INTERNAL: 500,
 }
 
